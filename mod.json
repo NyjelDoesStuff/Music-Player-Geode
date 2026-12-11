@@ -8,7 +8,7 @@
 	},
 	"id": "nyjeldoesstuff.menu_music_player",
 	"name": "Custom Music Player",
-	"version": "v1.0.5",
+	"version": "v1.0.6",
 	"developer": "NyjelDoesStuff(DominalDogPie)",
 	"description": "Imports and plays custom music in menus and loading screens, with playback controls.",
 	"links": {
@@ -16,5 +16,37 @@
 	},
 	"dependencies": {
 		"geode.node-ids": ">=1.20.0"
+	},
+	"settings": {
+		"autoplay-menu": {
+			"type": "bool",
+			"default": true,
+			"name": "Autoplay in menus",
+			"description": "Automatically play the selected custom track in the main menu. Changes apply immediately."
+		},
+		"autoplay-pause": {
+			"type": "bool",
+			"default": true,
+			"name": "Autoplay when paused",
+			"description": "Automatically play the selected custom track when a level is paused. Changes apply immediately; Stop/Play can override this."
+		},
+		"show-editor-button": {
+			"type": "bool",
+			"default": true,
+			"name": "Show Create-mode music button",
+			"description": "Show or hide the movable music icon in the level editor. Changes apply immediately, and it disappears when leaving the editor."
+		},
+		"autoplay-editor": {
+			"type": "bool",
+			"default": false,
+			"name": "Autoplay while editing",
+			"description": "Automatically start the selected custom track while in the level editor. Changes apply immediately."
+		},
+		"loop-track": {
+			"type": "bool",
+			"default": true,
+			"name": "Loop tracks",
+			"description": "Restart each track automatically when it ends. Changes apply when playback next starts."
+		}
 	}
 }

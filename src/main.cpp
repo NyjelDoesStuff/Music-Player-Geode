@@ -27,6 +27,8 @@ public:
     int currentIndex = -1;
     bool isPlayingCustom = false;
     bool isGameplayActive = false;
+    bool isEditingLevel = false;
+    bool isPauseMenuActive = false;
 
     static MusicPlayerManager& get() {
         static MusicPlayerManager instance;
@@ -91,7 +93,12 @@ public:
 
         auto engine = FMODAudioEngine::sharedEngine();
         engine->stopAllMusic(true);
-        engine->playMusic(playlist[currentIndex].string(), true, 0.5f, 0);
+        engine->playMusic(
+            playlist[currentIndex].string(),
+            Mod::get()->getSettingValue<bool>("loop-track"),
+            0.5f,
+            0
+        );
     }
 
     void stopCustomMusic() {
@@ -464,7 +471,12 @@ protected:
 
                 auto& player = MusicPlayerManager::get();
                 player.scanSongs();
-                if (!player.isPlayingCustom && !player.isGameplayActive) {
+                auto shouldAutoplay = player.isPauseMenuActive
+                    ? Mod::get()->getSettingValue<bool>("autoplay-pause")
+                    : player.isEditingLevel
+                        ? Mod::get()->getSettingValue<bool>("autoplay-editor")
+                        : Mod::get()->getSettingValue<bool>("autoplay-menu");
+                if (!player.isPlayingCustom && !player.isGameplayActive && shouldAutoplay) {
                     player.startMenuMusic();
                 }
                 Notification::create("Music file added", NotificationIcon::Success)->show();
@@ -493,26 +505,88 @@ public:
     }
 };
 
+static EditLevelLayer* s_activeEditorLayer = nullptr;
+
+static void setEditorMusicButtonVisible(bool visible) {
+    if (!s_activeEditorLayer) return;
+
+    if (auto existing = s_activeEditorLayer->getChildByID("editor-music-player-icon"_spr)) {
+        existing->removeFromParentAndCleanup(true);
+    }
+    if (!visible) return;
+
+    auto musicButton = MusicEditorButton::create([] {
+        if (auto popup = MusicPlayerPopup::create(true)) {
+            popup->show();
+        }
+    });
+    if (!musicButton) return;
+
+    auto size = s_activeEditorLayer->getContentSize();
+    auto x = Mod::get()->getSavedValue<float>("editor-music-icon-x", size.width - 44.f);
+    auto y = Mod::get()->getSavedValue<float>("editor-music-icon-y", size.height / 2.f);
+    musicButton->setID("editor-music-player-icon"_spr);
+    s_activeEditorLayer->addChild(musicButton, 1000);
+    musicButton->setClampedPosition({x, y});
+}
+
+static void applyAutoplaySetting(bool enabled, bool activeContext) {
+    if (!activeContext) return;
+
+    auto& music = MusicPlayerManager::get();
+    if (enabled) {
+        music.startMenuMusic();
+    } else {
+        music.stopCustomMusic();
+    }
+}
+
+$execute {
+    listenForSettingChanges<bool>("autoplay-menu", +[](bool enabled) {
+        auto& music = MusicPlayerManager::get();
+        applyAutoplaySetting(enabled,
+            !music.isGameplayActive && !music.isEditingLevel && !music.isPauseMenuActive);
+    });
+    listenForSettingChanges<bool>("autoplay-pause", +[](bool enabled) {
+        applyAutoplaySetting(enabled, MusicPlayerManager::get().isPauseMenuActive);
+    });
+    listenForSettingChanges<bool>("autoplay-editor", +[](bool enabled) {
+        applyAutoplaySetting(enabled, MusicPlayerManager::get().isEditingLevel);
+    });
+    listenForSettingChanges<bool>("show-editor-button", +[](bool visible) {
+        setEditorMusicButtonVisible(visible);
+    });
+}
+
 class $modify(MyEditLevelLayer, EditLevelLayer) {
     bool init(GJGameLevel* level) {
         if (!EditLevelLayer::init(level)) return false;
 
-        MusicPlayerManager::get().isGameplayActive = false;
+        s_activeEditorLayer = this;
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = false;
+        music.isPauseMenuActive = false;
+        music.isEditingLevel = true;
 
-        auto musicButton = MusicEditorButton::create([] {
-            if (auto popup = MusicPlayerPopup::create(true)) {
-                popup->show();
-            }
-        });
-        if (musicButton) {
-            auto size = this->getContentSize();
-            auto x = Mod::get()->getSavedValue<float>("editor-music-icon-x", size.width - 44.f);
-            auto y = Mod::get()->getSavedValue<float>("editor-music-icon-y", size.height / 2.f);
-            this->addChild(musicButton, 1000);
-            musicButton->setClampedPosition({x, y});
+        if (Mod::get()->getSettingValue<bool>("autoplay-editor")) {
+            music.startMenuMusic();
+        } else {
+            music.stopCustomMusic();
         }
 
+        setEditorMusicButtonVisible(Mod::get()->getSettingValue<bool>("show-editor-button"));
+
         return true;
+    }
+
+    void onExit() {
+        if (s_activeEditorLayer == this) {
+            setEditorMusicButtonVisible(false);
+            s_activeEditorLayer = nullptr;
+        }
+        auto& music = MusicPlayerManager::get();
+        music.isEditingLevel = false;
+        EditLevelLayer::onExit();
     }
 };
 
@@ -522,7 +596,13 @@ class $modify(MyMenuLayer, MenuLayer) {
 
         auto& music = MusicPlayerManager::get();
         music.isGameplayActive = false;
-        music.startMenuMusic();
+        music.isEditingLevel = false;
+        music.isPauseMenuActive = false;
+        if (Mod::get()->getSettingValue<bool>("autoplay-menu")) {
+            music.startMenuMusic();
+        } else {
+            music.stopCustomMusic();
+        }
 
         if (auto menu = this->getChildByID("right-side-menu")) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");
@@ -553,26 +633,35 @@ class $modify(GameManager) {
 
 class $modify(PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
-        MusicPlayerManager::get().isGameplayActive = true;
-        MusicPlayerManager::get().stopCustomMusic();
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = true;
+        music.isEditingLevel = false;
+        music.isPauseMenuActive = false;
+        music.stopCustomMusic();
         return PlayLayer::init(level, dontCreateObjects);
     }
 
 
     void resume() {
-        MusicPlayerManager::get().isGameplayActive = true;
-        MusicPlayerManager::get().stopCustomMusic();
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = true;
+        music.isPauseMenuActive = false;
+        music.stopCustomMusic();
         PlayLayer::resume();
     }
 
     void resumeAndRestart(bool p0) {
-        MusicPlayerManager::get().isGameplayActive = true;
-        MusicPlayerManager::get().stopCustomMusic();
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = true;
+        music.isPauseMenuActive = false;
+        music.stopCustomMusic();
         PlayLayer::resumeAndRestart(p0);
     }
 
     void onQuit() {
-        MusicPlayerManager::get().isGameplayActive = false;
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = false;
+        music.isPauseMenuActive = false;
         PlayLayer::onQuit();
     }
 };
@@ -583,7 +672,12 @@ class $modify(MyPauseLayer, PauseLayer) {
 
         auto& music = MusicPlayerManager::get();
         music.isGameplayActive = false;
-        music.startMenuMusic();
+        music.isPauseMenuActive = true;
+        if (Mod::get()->getSettingValue<bool>("autoplay-pause")) {
+            music.startMenuMusic();
+        } else {
+            music.stopCustomMusic();
+        }
 
         if (auto menu = this->getChildByID("left-button-menu")) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");

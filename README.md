@@ -12,6 +12,7 @@ A custom music player mod for **Geometry Dash** (Geode) that automatically plays
 - **Playback Controls:** The player has **Stop/Play**, **Prev**, **Next**, and **Add File** buttons in that order. Stop pauses custom playback; Play resumes the selected track.
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
 - **Music Use Notice:** The **!** button explains supported formats, local file handling, gameplay behavior, and the need to use music you have permission to play.
+- **Configurable Playback:** Geode settings control autoplay in the menu, pause screen, and editor, whether the editor button appears, and whether tracks loop. Autoplay and editor-button changes apply immediately.
 
 ---
 
