@@ -8,7 +8,8 @@ A custom music player mod for **Geometry Dash** (Geode) that automatically plays
 - **Automatic Menu Music:** The first supported track alphabetically starts when the Main Menu opens and loops through the loading screen.
 - **Gameplay Auto-Stop:** Custom music stops when a level starts or resumes so you can hear the level's actual song.
 - **Menu & Pause Screen Controls:** Access the player from both the Main Menu and the in-level Pause Menu.
-- **Simple Controls:** Includes **Prev**, **Next**, **Stop** (restores default GD music), and **Reload** buttons to refresh newly added songs without restarting the game.
+- **Playback Controls:** The player has **Stop/Play**, **Prev**, **Next**, and **Add File** buttons in that order. Stop pauses custom playback; Play resumes the selected track.
+- **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
 
 ---
 
@@ -32,6 +33,6 @@ A custom music player mod for **Geometry Dash** (Geode) that automatically plays
 2. Open your file manager (such as **ZArchiver** on Android) and go to:
    - **Android:** `Android/media/com.geode.launcher/game/geode/config/nyjeldoesstuff.menu_music_player/music/`
    - **PC (Windows):** `%localappdata%\GeometryDash\geode\config\nyjeldoesstuff.menu_music_player\music\`
-3. Copy or move your `.mp3` files into that `music` folder.
+3. Either copy music files into that `music` folder or use the player's **Add File** button to import them.
 4. The first track (alphabetically) starts automatically on the Main Menu and plays through the loading screen.
-5. In-game, tap the **Music Note button** to browse tracks, switch songs, or reload the folder. Music stops when gameplay starts or resumes.
+5. Tap the **Music Note button** to browse tracks and use the **Stop/Play**, **Prev**, **Next**, and **Add File** controls. Music stops when gameplay starts or resumes.

@@ -5,6 +5,10 @@
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
+#include <Geode/ui/Label.hpp>
+#include <Geode/ui/Notification.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/utils/file.hpp>
 #include <cctype>
 #include <filesystem>
 #include <vector>
@@ -102,8 +106,8 @@ public:
     }
 
     std::string getCurrentTrackName() {
-        if (!isPlayingCustom || currentIndex < 0 || currentIndex >= static_cast<int>(playlist.size())) {
-            return "None (Default GD Music)";
+        if (currentIndex < 0 || currentIndex >= static_cast<int>(playlist.size())) {
+            return "No track selected";
         }
         return playlist[currentIndex].stem().string();
     }
@@ -111,7 +115,8 @@ public:
 
 class MusicPlayerPopup : public geode::Popup {
 protected:
-    CCLabelBMFont* m_nowPlayingLabel = nullptr;
+    geode::Label* m_nowPlayingLabel = nullptr;
+    CCMenuItemSpriteExtra* m_playButton = nullptr;
 
     bool init() {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
@@ -124,12 +129,15 @@ protected:
 
         MusicPlayerManager::get().scanSongs();
 
-        m_nowPlayingLabel = CCLabelBMFont::create(
-            fmt::format("Playing: {}", MusicPlayerManager::get().getCurrentTrackName()).c_str(),
-            "goldFont.fnt"
+        m_nowPlayingLabel = geode::Label::create(
+            fmt::format(
+                "{}: {}",
+                MusicPlayerManager::get().isPlayingCustom ? "Playing" : "Stopped",
+                MusicPlayerManager::get().getCurrentTrackName()
+            ),
+            "bigFont.fnt"
         );
-        m_nowPlayingLabel->setScale(0.55f);
-        m_nowPlayingLabel->limitLabelWidth(winSize.width - 40.f, 0.55f, 0.2f);
+        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 40.f, 0.6f, 0.3f);
         m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 43.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
 
@@ -150,8 +158,8 @@ protected:
         scroll->m_contentLayer->setContentSize({listWidth, totalHeight});
 
         if (songs.empty()) {
-            auto emptyLabel = CCLabelBMFont::create("No music files found!", "bigFont.fnt");
-            emptyLabel->setScale(0.42f);
+            auto emptyLabel = geode::Label::create("No music files found!", "bigFont.fnt");
+            emptyLabel->setScale(0.55f);
             emptyLabel->setPosition({listWidth / 2.f, listHeight / 2.f});
             scroll->m_contentLayer->addChild(emptyLabel);
         } else {
@@ -159,9 +167,8 @@ protected:
                 auto menu = CCMenu::create();
                 menu->setPosition({0, 0});
 
-                auto label = CCLabelBMFont::create(songs[i].filename().string().c_str(), "chatFont.fnt");
-                label->setScale(0.7f);
-                label->limitLabelWidth(listWidth - 24.f, 0.7f, 0.3f);
+                auto label = geode::Label::create(songs[i].filename().string(), "bigFont.fnt");
+                label->setLimitLabelWidth(listWidth - 24.f, 0.55f, 0.3f);
 
                 auto btn = CCMenuItemSpriteExtra::create(
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
@@ -179,66 +186,156 @@ protected:
         ctrlMenu->setPosition({winSize.width / 2.f, 30.f});
         m_mainLayer->addChild(ctrlMenu);
 
-        auto prevSpr = ButtonSprite::create("Prev", "goldFont.fnt", "GJ_button_01.png", 0.6f);
-        auto prevBtn = CCMenuItemSpriteExtra::create(prevSpr, this, menu_selector(MusicPlayerPopup::onPrev));
+        m_playButton = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create(
+                MusicPlayerManager::get().isPlayingCustom ? "Stop" : "Play",
+                "goldFont.fnt", "GJ_button_06.png", 0.55f
+            ),
+            this,
+            menu_selector(MusicPlayerPopup::onPlayStop)
+        );
+        auto prevBtn = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Prev", "goldFont.fnt", "GJ_button_01.png", 0.55f),
+            this,
+            menu_selector(MusicPlayerPopup::onPrev)
+        );
+        auto nextBtn = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Next", "goldFont.fnt", "GJ_button_01.png", 0.55f),
+            this,
+            menu_selector(MusicPlayerPopup::onNext)
+        );
+        auto importBtn = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Add File", "goldFont.fnt", "GJ_button_04.png", 0.55f),
+            this,
+            menu_selector(MusicPlayerPopup::onImport)
+        );
 
-        auto stopSpr = ButtonSprite::create("Stop", "goldFont.fnt", "GJ_button_06.png", 0.6f);
-        auto stopBtn = CCMenuItemSpriteExtra::create(stopSpr, this, menu_selector(MusicPlayerPopup::onStop));
-
-        auto nextSpr = ButtonSprite::create("Next", "goldFont.fnt", "GJ_button_01.png", 0.6f);
-        auto nextBtn = CCMenuItemSpriteExtra::create(nextSpr, this, menu_selector(MusicPlayerPopup::onNext));
-
-        auto refreshSpr = ButtonSprite::create("Reload", "goldFont.fnt", "GJ_button_04.png", 0.6f);
-        auto refreshBtn = CCMenuItemSpriteExtra::create(refreshSpr, this, menu_selector(MusicPlayerPopup::onRefresh));
-
+        ctrlMenu->addChild(m_playButton);
         ctrlMenu->addChild(prevBtn);
-        ctrlMenu->addChild(stopBtn);
         ctrlMenu->addChild(nextBtn);
-        ctrlMenu->addChild(refreshBtn);
+        ctrlMenu->addChild(importBtn);
 
         ctrlMenu->setLayout(
             RowLayout::create()
-                ->setGap(4.f)
+                ->setGap(3.f)
+                ->setAutoScale(false)
                 ->setAxisAlignment(AxisAlignment::Center)
         );
+        ctrlMenu->updateLayout();
 
         return true;
     }
 
     void updateTitle() {
         if (m_nowPlayingLabel) {
-            m_nowPlayingLabel->setString(
-                fmt::format("Playing: {}", MusicPlayerManager::get().getCurrentTrackName()).c_str()
+            m_nowPlayingLabel->setText(
+                fmt::format(
+                    "{}: {}",
+                    MusicPlayerManager::get().isPlayingCustom ? "Playing" : "Stopped",
+                    MusicPlayerManager::get().getCurrentTrackName()
+                )
             );
-            m_nowPlayingLabel->limitLabelWidth(m_mainLayer->getContentSize().width - 40.f, 0.55f, 0.2f);
+            m_nowPlayingLabel->setLimitLabelWidth(
+                m_mainLayer->getContentSize().width - 40.f, 0.6f, 0.3f
+            );
         }
+    }
+
+    void updatePlayButton() {
+        if (!m_playButton) return;
+
+        m_playButton->setNormalImage(ButtonSprite::create(
+            MusicPlayerManager::get().isPlayingCustom ? "Stop" : "Play",
+            "goldFont.fnt", "GJ_button_06.png", 0.55f
+        ));
     }
 
     void onSelectSong(CCObject* sender) {
         int idx = sender->getTag();
         MusicPlayerManager::get().playTrack(idx);
         updateTitle();
+        updatePlayButton();
+    }
+
+    void onPlayStop(CCObject*) {
+        auto& player = MusicPlayerManager::get();
+        if (player.isPlayingCustom) {
+            player.stopCustomMusic();
+        } else {
+            if (player.playlist.empty()) player.scanSongs();
+            if (!player.playlist.empty()) {
+                auto index = std::clamp(player.currentIndex, 0, static_cast<int>(player.playlist.size()) - 1);
+                player.playTrack(index);
+            }
+        }
+        updateTitle();
+        updatePlayButton();
     }
 
     void onPrev(CCObject*) {
         MusicPlayerManager::get().prevTrack();
         updateTitle();
+        updatePlayButton();
     }
 
     void onNext(CCObject*) {
         MusicPlayerManager::get().nextTrack();
         updateTitle();
+        updatePlayButton();
     }
 
-    void onStop(CCObject*) {
-        MusicPlayerManager::get().stopCustomMusic();
-        GameManager::sharedState()->fadeInMenuMusic();
-        updateTitle();
-    }
+    void onImport(CCObject*) {
+        geode::utils::file::FilePickOptions options;
+        options.filters.push_back({"Music files", {"*.mp3", "*.ogg", "*.wav"}});
 
-    void onRefresh(CCObject*) {
-        this->onClose(nullptr);
-        MusicPlayerPopup::create()->show();
+        Ref<MusicPlayerPopup> popup = this;
+        geode::utils::async::spawn(
+            geode::utils::file::pick(geode::utils::file::PickMode::OpenFile, options),
+            [popup](geode::utils::file::PickResult result) {
+                if (!result.isOk()) {
+                    log::error("Could not open music file picker: {}", result.unwrapErr());
+                    Notification::create("Could not open file picker", NotificationIcon::Error)->show();
+                    return;
+                }
+
+                auto selected = result.unwrap();
+                if (!selected) return;
+
+                const auto source = fs::path(selected->string());
+                const auto extension = source.extension().string();
+                auto normalizedExtension = extension;
+                std::transform(
+                    normalizedExtension.begin(), normalizedExtension.end(),
+                    normalizedExtension.begin(), [](unsigned char ch) {
+                        return static_cast<char>(std::tolower(ch));
+                    }
+                );
+                if (normalizedExtension != ".mp3" && normalizedExtension != ".ogg" && normalizedExtension != ".wav") {
+                    Notification::create("Choose an MP3, OGG, or WAV file", NotificationIcon::Warning)->show();
+                    return;
+                }
+
+                auto target = MusicPlayerManager::get().getMusicFolder() / source.filename();
+                std::error_code ec;
+                fs::copy_file(source, target, ec);
+                if (ec) {
+                    log::error("Could not import music file {}: {}", source.string(), ec.message());
+                    Notification::create("Could not import music file", NotificationIcon::Error)->show();
+                    return;
+                }
+
+                auto& player = MusicPlayerManager::get();
+                player.scanSongs();
+                if (!player.isPlayingCustom && !player.isGameplayActive) {
+                    player.startMenuMusic();
+                }
+                Notification::create("Music file added", NotificationIcon::Success)->show();
+                if (popup->getParent()) {
+                    popup->onClose(nullptr);
+                    MusicPlayerPopup::create()->show();
+                }
+            }
+        );
     }
 
 public:
