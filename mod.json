@@ -6,11 +6,14 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "custom.menu_music_player",
+	"id": "nyjeldoesstuff.menu_music_player",
 	"name": "Custom Music Player",
 	"version": "v1.0.0",
-	"developer": "YourName",
+	"developer": "NyjelDoesStuff(DominalDogPie)",
 	"description": "Plays custom MP3 files in menus and pause screens, and pauses during gameplay.",
+	"links": {
+		"source": "https://github.com/NyjelDoesStuff/Music-Player-Geode"
+	},
 	"dependencies": {
 		"geode.node-ids": ">=1.20.0"
 	}
