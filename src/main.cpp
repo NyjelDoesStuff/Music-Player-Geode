@@ -289,7 +289,7 @@ protected:
         options.filters.push_back({"Music files", {"*.mp3", "*.ogg", "*.wav"}});
 
         Ref<MusicPlayerPopup> popup = this;
-        geode::utils::async::spawn(
+        geode::async::spawn(
             geode::utils::file::pick(geode::utils::file::PickMode::OpenFile, options),
             [popup](geode::utils::file::PickResult result) {
                 if (!result.isOk()) {
