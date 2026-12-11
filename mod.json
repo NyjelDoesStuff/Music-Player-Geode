@@ -8,7 +8,7 @@
 	},
 	"id": "nyjeldoesstuff.menu_music_player",
 	"name": "Custom Music Player",
-	"version": "v1.0.3",
+	"version": "v1.0.4",
 	"developer": "NyjelDoesStuff(DominalDogPie)",
 	"description": "Imports and plays custom music in menus and loading screens, with playback controls.",
 	"links": {

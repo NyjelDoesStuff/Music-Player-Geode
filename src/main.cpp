@@ -137,9 +137,19 @@ protected:
             ),
             "bigFont.fnt"
         );
-        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 40.f, 0.6f, 0.3f);
+        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 76.f, 0.6f, 0.3f);
         m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 43.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
+
+        auto infoMenu = CCMenu::create();
+        infoMenu->setPosition({winSize.width - 23.f, winSize.height - 43.f});
+        m_mainLayer->addChild(infoMenu);
+        auto infoButton = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("!", "goldFont.fnt", "GJ_button_04.png", 0.5f),
+            this,
+            menu_selector(MusicPlayerPopup::onInfo)
+        );
+        infoMenu->addChild(infoButton);
 
         auto listWidth = winSize.width - 36.f;
         auto listHeight = std::max(70.f, winSize.height - 135.f);
@@ -236,9 +246,17 @@ protected:
                 )
             );
             m_nowPlayingLabel->setLimitLabelWidth(
-                m_mainLayer->getContentSize().width - 40.f, 0.6f, 0.3f
+                m_mainLayer->getContentSize().width - 76.f, 0.6f, 0.3f
             );
         }
+    }
+
+    void onInfo(CCObject*) {
+        createQuickPopup(
+            "Music Player Info",
+            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nCustom music plays in menus and loading screens, then stops when a level starts or resumes. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
+            "OK"
+        );
     }
 
     void updatePlayButton() {
