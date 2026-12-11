@@ -261,11 +261,12 @@ class $modify(GameManager) {
 };
 
 class $modify(PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         MusicPlayerManager::get().isGameplayActive = true;
         MusicPlayerManager::get().stopCustomMusic();
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
+
 
     void resume() {
         MusicPlayerManager::get().isGameplayActive = true;
