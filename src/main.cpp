@@ -297,3 +297,16 @@ class $modify(MyPauseLayer, PauseLayer) {
             auto btn = CCMenuItemSpriteExtra::create(
                 spr, this, menu_selector(MyPauseLayer::onOpenMusicPlayer)
             );
+            auto btn = CCMenuItemSpriteExtra::create(
+                spr, this, menu_selector(MyPauseLayer::onOpenMusicPlayer)
+            );
+            btn->setID("pause-music-player-btn"_spr);
+            menu->addChild(btn);
+            menu->updateLayout();
+        }
+    }
+
+    void onOpenMusicPlayer(CCObject*) {
+        MusicPlayerPopup::create()->show();
+    }
+};
