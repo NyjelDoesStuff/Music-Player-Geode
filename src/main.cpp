@@ -25,7 +25,8 @@ public:
     }
 
     fs::path getMusicFolder() {
-        auto configStr = geode::utils::string::pathToString(Mod::get()->getConfigDir());
+        auto configStr = Mod::get()->getConfigDir().string();
+
         fs::path dir = fs::path(configStr) / "music";
         std::error_code ec;
         if (!fs::exists(dir, ec)) {
