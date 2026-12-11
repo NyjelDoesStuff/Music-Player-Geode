@@ -2,7 +2,9 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/modify/GameManager.hpp>
+#include <Geode/cocos/touch_dispatcher/CCTouchDispatcher.h>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/Label.hpp>
@@ -10,7 +12,9 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/file.hpp>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
+#include <functional>
 #include <vector>
 #include <algorithm>
 
@@ -70,7 +74,10 @@ public:
             return;
         }
 
-        playTrack(0);
+        auto index = currentIndex >= 0 && currentIndex < static_cast<int>(playlist.size())
+            ? currentIndex
+            : 0;
+        playTrack(index);
     }
 
     void playTrack(int index) {
@@ -113,10 +120,123 @@ public:
     }
 };
 
+class MusicEditorButton : public CCLayer {
+    std::function<void()> m_onClick;
+    CCPoint m_touchStart;
+    CCPoint m_touchOrigin;
+    bool m_wasDragged = false;
+
+    void clampPositionToParent() {
+        auto parent = this->getParent();
+        if (!parent) return;
+
+        auto parentSize = parent->getContentSize();
+        auto halfWidth = this->getContentSize().width * this->getScaleX() / 2.f;
+        auto halfHeight = this->getContentSize().height * this->getScaleY() / 2.f;
+        auto minX = std::min(halfWidth, parentSize.width / 2.f);
+        auto maxX = std::max(parentSize.width - halfWidth, parentSize.width / 2.f);
+        auto minY = std::min(halfHeight, parentSize.height / 2.f);
+        auto maxY = std::max(parentSize.height - halfHeight, parentSize.height / 2.f);
+
+        this->setPosition({
+            std::clamp(this->getPositionX(), minX, maxX),
+            std::clamp(this->getPositionY(), minY, maxY)
+        });
+    }
+
+    void savePosition() {
+        Mod::get()->setSavedValue<float>("editor-music-icon-x", this->getPositionX());
+        Mod::get()->setSavedValue<float>("editor-music-icon-y", this->getPositionY());
+    }
+
+public:
+    static MusicEditorButton* create(std::function<void()> onClick) {
+        auto ret = new MusicEditorButton();
+        if (ret && ret->init(std::move(onClick))) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+
+    bool init(std::function<void()> onClick) {
+        if (!CCLayer::init()) return false;
+
+        m_onClick = std::move(onClick);
+        this->setContentSize({44.f, 44.f});
+        this->setAnchorPoint({0.5f, 0.5f});
+
+        auto icon = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");
+        if (!icon) return false;
+        icon->setScale(0.85f);
+        icon->setPosition({22.f, 22.f});
+        this->addChild(icon);
+
+        this->setTouchEnabled(true);
+        return true;
+    }
+
+    void registerWithTouchDispatcher() override {
+        CCTouchDispatcher::get()->addTargetedDelegate(
+            this, kCCMenuHandlerPriority - 1, true
+        );
+    }
+
+    bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
+        auto localPoint = this->convertToNodeSpace(touch->getLocation());
+        auto size = this->getContentSize();
+        if (!CCRect(0.f, 0.f, size.width, size.height).containsPoint(localPoint)) {
+            return false;
+        }
+
+        m_touchStart = touch->getLocation();
+        m_touchOrigin = this->getPosition();
+        m_wasDragged = false;
+        return true;
+    }
+
+    void ccTouchMoved(CCTouch* touch, CCEvent*) override {
+        auto delta = touch->getLocation() - m_touchStart;
+        if (!m_wasDragged && std::hypot(delta.x, delta.y) >= 8.f) {
+            m_wasDragged = true;
+        }
+        if (!m_wasDragged) return;
+
+        auto parent = this->getParent();
+        if (!parent) return;
+
+        auto start = parent->convertToNodeSpace(m_touchStart);
+        auto current = parent->convertToNodeSpace(touch->getLocation());
+        this->setPosition(m_touchOrigin + current - start);
+        this->clampPositionToParent();
+    }
+
+    void ccTouchEnded(CCTouch*, CCEvent*) override {
+        if (m_wasDragged) {
+            this->savePosition();
+        } else if (m_onClick) {
+            m_onClick();
+        }
+        m_wasDragged = false;
+    }
+
+    void ccTouchCancelled(CCTouch*, CCEvent*) override {
+        if (m_wasDragged) this->savePosition();
+        m_wasDragged = false;
+    }
+
+    void setClampedPosition(CCPoint position) {
+        this->setPosition(position);
+        this->clampPositionToParent();
+    }
+};
+
 class MusicPlayerPopup : public geode::Popup {
 protected:
     geode::Label* m_nowPlayingLabel = nullptr;
     CCMenuItemSpriteExtra* m_playButton = nullptr;
+    bool m_translucent = false;
 
     bool init() {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
@@ -254,7 +374,7 @@ protected:
     void onInfo(CCObject*) {
         createQuickPopup(
             "Music Player Info",
-            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nCustom music plays in menus and loading screens, then stops when a level starts or resumes. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
+            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nCustom music plays in menus and loading screens, then stops when gameplay starts or resumes. In Create mode, drag the music-note icon to move it and tap it to open the player. Pausing a level starts the selected track; Stop/Play lets you control it. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
             "OK"
         );
     }
@@ -349,17 +469,22 @@ protected:
                 }
                 Notification::create("Music file added", NotificationIcon::Success)->show();
                 if (popup->getParent()) {
+                    auto translucent = popup->m_translucent;
                     popup->onClose(nullptr);
-                    MusicPlayerPopup::create()->show();
+                    MusicPlayerPopup::create(translucent)->show();
                 }
             }
         );
     }
 
 public:
-    static MusicPlayerPopup* create() {
+    static MusicPlayerPopup* create(bool translucent = false) {
         auto ret = new MusicPlayerPopup();
         if (ret->init()) {
+            ret->m_translucent = translucent;
+            if (translucent && ret->m_bgSprite) {
+                ret->m_bgSprite->setOpacity(185);
+            }
             ret->autorelease();
             return ret;
         }
@@ -368,12 +493,36 @@ public:
     }
 };
 
+class $modify(MyEditLevelLayer, EditLevelLayer) {
+    bool init(GJGameLevel* level) {
+        if (!EditLevelLayer::init(level)) return false;
+
+        MusicPlayerManager::get().isGameplayActive = false;
+
+        auto musicButton = MusicEditorButton::create([] {
+            if (auto popup = MusicPlayerPopup::create(true)) {
+                popup->show();
+            }
+        });
+        if (musicButton) {
+            auto size = this->getContentSize();
+            auto x = Mod::get()->getSavedValue<float>("editor-music-icon-x", size.width - 44.f);
+            auto y = Mod::get()->getSavedValue<float>("editor-music-icon-y", size.height / 2.f);
+            this->addChild(musicButton, 1000);
+            musicButton->setClampedPosition({x, y});
+        }
+
+        return true;
+    }
+};
+
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        MusicPlayerManager::get().isGameplayActive = false;
-        MusicPlayerManager::get().startMenuMusic();
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = false;
+        music.startMenuMusic();
 
         if (auto menu = this->getChildByID("right-side-menu")) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");
@@ -432,7 +581,9 @@ class $modify(MyPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
 
-        MusicPlayerManager::get().isGameplayActive = false;
+        auto& music = MusicPlayerManager::get();
+        music.isGameplayActive = false;
+        music.startMenuMusic();
 
         if (auto menu = this->getChildByID("left-button-menu")) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");

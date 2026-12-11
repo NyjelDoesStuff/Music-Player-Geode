@@ -6,8 +6,9 @@ A custom music player mod for **Geometry Dash** (Geode) that automatically plays
 
 ## Features
 - **Automatic Menu Music:** The first supported track alphabetically starts when the Main Menu opens and loops through the loading screen.
-- **Gameplay Auto-Stop:** Custom music stops when a level starts or resumes so you can hear the level's actual song.
+- **Gameplay Audio:** Custom music stops when a level starts or resumes and starts again in the pause menu.
 - **Menu & Pause Screen Controls:** Access the player from both the Main Menu and the in-level Pause Menu.
+- **Create Mode:** A draggable music-note icon opens a translucent player overlay; its position is saved. Pausing a level automatically starts the selected custom track, and Stop/Play can override it.
 - **Playback Controls:** The player has **Stop/Play**, **Prev**, **Next**, and **Add File** buttons in that order. Stop pauses custom playback; Play resumes the selected track.
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
 - **Music Use Notice:** The **!** button explains supported formats, local file handling, gameplay behavior, and the need to use music you have permission to play.
