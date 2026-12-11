@@ -251,7 +251,7 @@ protected:
         auto popupHeight = std::min(250.f, screenSize.height - 24.f);
         if (!Popup::init(popupWidth, popupHeight)) return false;
 
-        this->setTitle("Custom Music Player");
+        this->setTitle("Musictify");
         auto winSize = m_mainLayer->getContentSize();
 
         MusicPlayerManager::get().scanSongs();

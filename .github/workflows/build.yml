@@ -51,6 +51,6 @@ jobs:
           test -n "$package"
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
-            --title "Custom Music Player ${{ github.ref_name }}" \
+            --title "Musictify ${{ github.ref_name }}" \
             --generate-notes \
             "$package"

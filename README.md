@@ -1,6 +1,6 @@
-# Custom Music Player (Geode Mod)
+# Musictify (Geode Mod)
 
-A custom music player mod for **Geometry Dash** (Geode) that automatically plays downloaded `.mp3`, `.ogg`, or `.wav` tracks in the menu and loading screen, and stops when gameplay begins.
+A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify plays music files you provide in the menu, loading screen, pause menu, and Create mode. It is an independent mod and is not affiliated with Spotify.
 
 ---
 
@@ -13,6 +13,13 @@ A custom music player mod for **Geometry Dash** (Geode) that automatically plays
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
 - **Music Use Notice:** The **!** button explains supported formats, local file handling, gameplay behavior, and the need to use music you have permission to play.
 - **Configurable Playback:** Geode settings control autoplay in the menu, pause screen, and editor, whether the editor button appears, and whether tracks loop. Autoplay and editor-button changes apply immediately.
+
+---
+
+## Versioning
+- **Major (`X.0.0`):** Large updates with many significant changes.
+- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates.
+- **Bugfix (`X.Y.Z`):** Fixes and maintenance only.
 
 ---
 
