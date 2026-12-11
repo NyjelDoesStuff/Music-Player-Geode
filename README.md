@@ -18,11 +18,11 @@ A custom music player mod for **Geometry Dash** (Geode) that lets you play your 
 ---
 
 ## How to Install
-1. Download the `.geode` file from the **Actions** (or **Releases**) tab.
+1. Download the `.geode` file from the **[Releases](https://github.com/NyjelDoesStuff/Music-Player-Geode/releases)** page.
 2. Open Geometry Dash via Geode, go to **Geode Settings** (gear icon), and tap **Install Mod From File**.
-3. Select `custom.menu_music_player.geode` and restart the game.
+3. Select `nyjeldoesstuff.menu_music_player.geode` and restart the game.
 
-*(Alternatively, move `custom.menu_music_player.geode` manually into `Android/media/com.geode.launcher/game/geode/mods/` on Android.)*
+*(Alternatively, move `nyjeldoesstuff.menu_music_player.geode` manually into `Android/media/com.geode.launcher/game/geode/mods/` on Android.)*
 
 ---
 
