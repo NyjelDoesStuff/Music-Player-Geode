@@ -5,6 +5,7 @@
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
+#include <cctype>
 #include <filesystem>
 #include <vector>
 #include <algorithm>
@@ -39,16 +40,33 @@ public:
         playlist.clear();
         auto dir = getMusicFolder();
         std::error_code ec;
-        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+        fs::directory_iterator end;
+        for (fs::directory_iterator it(dir, ec); !ec && it != end; it.increment(ec)) {
+            const auto& entry = *it;
             if (entry.is_regular_file()) {
                 auto ext = entry.path().extension().string();
-                std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+                std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) {
+                    return static_cast<char>(std::tolower(ch));
+                });
                 if (ext == ".mp3" || ext == ".ogg" || ext == ".wav") {
                     playlist.push_back(entry.path());
                 }
             }
         }
         std::sort(playlist.begin(), playlist.end());
+    }
+
+    void startMenuMusic() {
+        if (isGameplayActive) return;
+
+        scanSongs();
+        if (playlist.empty()) return;
+
+        if (isPlayingCustom && currentIndex >= 0 && currentIndex < static_cast<int>(playlist.size())) {
+            return;
+        }
+
+        playTrack(0);
     }
 
     void playTrack(int index) {
@@ -96,7 +114,10 @@ protected:
     CCLabelBMFont* m_nowPlayingLabel = nullptr;
 
     bool init() {
-        if (!Popup::init(340.f, 240.f)) return false;
+        auto screenSize = CCDirector::sharedDirector()->getWinSize();
+        auto popupWidth = std::min(340.f, screenSize.width - 24.f);
+        auto popupHeight = std::min(250.f, screenSize.height - 24.f);
+        if (!Popup::init(popupWidth, popupHeight)) return false;
 
         this->setTitle("Custom Music Player");
         auto winSize = m_mainLayer->getContentSize();
@@ -109,26 +130,29 @@ protected:
         );
         m_nowPlayingLabel->setScale(0.55f);
         m_nowPlayingLabel->limitLabelWidth(winSize.width - 40.f, 0.55f, 0.2f);
-        m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 48.f});
+        m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 43.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
 
-        auto listBg = CCLayerColor::create({0, 0, 0, 90}, winSize.width - 40.f, 130.f);
-        listBg->setPosition({20.f, 65.f});
+        auto listWidth = winSize.width - 36.f;
+        auto listHeight = std::max(70.f, winSize.height - 135.f);
+        auto listY = 62.f;
+        auto listBg = CCLayerColor::create({0, 0, 0, 90}, listWidth, listHeight);
+        listBg->setPosition({18.f, listY});
         m_mainLayer->addChild(listBg);
 
-        auto scroll = ScrollLayer::create({winSize.width - 40.f, 130.f});
-        scroll->setPosition({20.f, 65.f});
+        auto scroll = ScrollLayer::create({listWidth, listHeight});
+        scroll->setPosition({18.f, listY});
         m_mainLayer->addChild(scroll);
 
         auto& songs = MusicPlayerManager::get().playlist;
         float itemHeight = 28.f;
-        float totalHeight = std::max(130.f, songs.size() * itemHeight);
-        scroll->m_contentLayer->setContentSize({winSize.width - 40.f, totalHeight});
+        float totalHeight = std::max(listHeight, songs.size() * itemHeight);
+        scroll->m_contentLayer->setContentSize({listWidth, totalHeight});
 
         if (songs.empty()) {
-            auto emptyLabel = CCLabelBMFont::create("No MP3s found in music folder!", "bigFont.fnt");
+            auto emptyLabel = CCLabelBMFont::create("No music files found!", "bigFont.fnt");
             emptyLabel->setScale(0.42f);
-            emptyLabel->setPosition({(winSize.width - 40.f) / 2.f, 65.f});
+            emptyLabel->setPosition({listWidth / 2.f, listHeight / 2.f});
             scroll->m_contentLayer->addChild(emptyLabel);
         } else {
             for (int i = 0; i < static_cast<int>(songs.size()); ++i) {
@@ -136,14 +160,14 @@ protected:
                 menu->setPosition({0, 0});
 
                 auto label = CCLabelBMFont::create(songs[i].filename().string().c_str(), "chatFont.fnt");
-                label->setScale(0.8f);
-                label->limitLabelWidth(winSize.width - 65.f, 0.8f, 0.3f);
+                label->setScale(0.7f);
+                label->limitLabelWidth(listWidth - 24.f, 0.7f, 0.3f);
 
                 auto btn = CCMenuItemSpriteExtra::create(
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({(winSize.width - 40.f) / 2.f, totalHeight - (i * itemHeight) - (itemHeight / 2.f)});
+                btn->setPosition({listWidth / 2.f, totalHeight - (i * itemHeight) - (itemHeight / 2.f)});
 
                 menu->addChild(btn);
                 scroll->m_contentLayer->addChild(menu);
@@ -152,19 +176,19 @@ protected:
         scroll->moveToTop();
 
         auto ctrlMenu = CCMenu::create();
-        ctrlMenu->setPosition({winSize.width / 2.f, 35.f});
+        ctrlMenu->setPosition({winSize.width / 2.f, 30.f});
         m_mainLayer->addChild(ctrlMenu);
 
-        auto prevSpr = ButtonSprite::create("Prev", "goldFont.fnt", "GJ_button_01.png", 0.7f);
+        auto prevSpr = ButtonSprite::create("Prev", "goldFont.fnt", "GJ_button_01.png", 0.6f);
         auto prevBtn = CCMenuItemSpriteExtra::create(prevSpr, this, menu_selector(MusicPlayerPopup::onPrev));
 
-        auto stopSpr = ButtonSprite::create("Stop", "goldFont.fnt", "GJ_button_06.png", 0.7f);
+        auto stopSpr = ButtonSprite::create("Stop", "goldFont.fnt", "GJ_button_06.png", 0.6f);
         auto stopBtn = CCMenuItemSpriteExtra::create(stopSpr, this, menu_selector(MusicPlayerPopup::onStop));
 
-        auto nextSpr = ButtonSprite::create("Next", "goldFont.fnt", "GJ_button_01.png", 0.7f);
+        auto nextSpr = ButtonSprite::create("Next", "goldFont.fnt", "GJ_button_01.png", 0.6f);
         auto nextBtn = CCMenuItemSpriteExtra::create(nextSpr, this, menu_selector(MusicPlayerPopup::onNext));
 
-        auto refreshSpr = ButtonSprite::create("Reload", "goldFont.fnt", "GJ_button_04.png", 0.7f);
+        auto refreshSpr = ButtonSprite::create("Reload", "goldFont.fnt", "GJ_button_04.png", 0.6f);
         auto refreshBtn = CCMenuItemSpriteExtra::create(refreshSpr, this, menu_selector(MusicPlayerPopup::onRefresh));
 
         ctrlMenu->addChild(prevBtn);
@@ -174,7 +198,7 @@ protected:
 
         ctrlMenu->setLayout(
             RowLayout::create()
-                ->setGap(8.f)
+                ->setGap(4.f)
                 ->setAxisAlignment(AxisAlignment::Center)
         );
 
@@ -234,6 +258,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         MusicPlayerManager::get().isGameplayActive = false;
+        MusicPlayerManager::get().startMenuMusic();
 
         if (auto menu = this->getChildByID("right-side-menu")) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");

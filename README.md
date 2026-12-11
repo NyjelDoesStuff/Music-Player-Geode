@@ -1,12 +1,13 @@
 # Custom Music Player (Geode Mod)
 
-A custom music player mod for **Geometry Dash** (Geode) that lets you play your own downloaded `.mp3`, `.ogg`, or `.wav` tracks in the menus and pause screen, while automatically stopping during active gameplay.
+A custom music player mod for **Geometry Dash** (Geode) that automatically plays downloaded `.mp3`, `.ogg`, or `.wav` tracks in the menu and loading screen, and stops when gameplay begins.
 
 ---
 
 ## Features
-- **Menu & Pause Screen Playback:** Access the player from both the Main Menu and the in-level Pause Menu.
-- **Gameplay Auto-Stop:** Custom music automatically stops when you start or unpause a level so you can hear the level's actual song.
+- **Automatic Menu Music:** The first supported track alphabetically starts when the Main Menu opens and loops through the loading screen.
+- **Gameplay Auto-Stop:** Custom music stops when a level starts or resumes so you can hear the level's actual song.
+- **Menu & Pause Screen Controls:** Access the player from both the Main Menu and the in-level Pause Menu.
 - **Simple Controls:** Includes **Prev**, **Next**, **Stop** (restores default GD music), and **Reload** buttons to refresh newly added songs without restarting the game.
 
 ---
@@ -29,8 +30,8 @@ A custom music player mod for **Geometry Dash** (Geode) that lets you play your 
 ## How to Add Your Own Music
 1. Launch Geometry Dash once with the mod installed so it automatically creates the music folder.
 2. Open your file manager (such as **ZArchiver** on Android) and go to:
-   - **Android:** `Android/media/com.geode.launcher/game/geode/config/custom.menu_music_player/music/`
-   - **PC (Windows):** `%localappdata%\GeometryDash\geode\config\custom.menu_music_player\music\`
+   - **Android:** `Android/media/com.geode.launcher/game/geode/config/nyjeldoesstuff.menu_music_player/music/`
+   - **PC (Windows):** `%localappdata%\GeometryDash\geode\config\nyjeldoesstuff.menu_music_player\music\`
 3. Copy or move your `.mp3` files into that `music` folder.
-4. In-game, tap the **Music Note button** on the right side of the Main Menu (or left side of the Pause Menu).
-5. Tap **Reload** if the game was already open, then tap any song title to start playing!
+4. The first track (alphabetically) starts automatically on the Main Menu and plays through the loading screen.
+5. In-game, tap the **Music Note button** to browse tracks, switch songs, or reload the folder. Music stops when gameplay starts or resumes.

@@ -8,9 +8,9 @@
 	},
 	"id": "nyjeldoesstuff.menu_music_player",
 	"name": "Custom Music Player",
-	"version": "v1.0.0",
+	"version": "v1.0.1",
 	"developer": "NyjelDoesStuff(DominalDogPie)",
-	"description": "Plays custom MP3 files in menus and pause screens, and pauses during gameplay.",
+	"description": "Automatically plays custom music in menus and loading screens, and stops during gameplay.",
 	"links": {
 		"source": "https://github.com/NyjelDoesStuff/Music-Player-Geode"
 	},
