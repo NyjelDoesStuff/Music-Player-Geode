@@ -47,9 +47,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la
+          package=$(find artifacts/out -name '*.geode' -type f -print -quit)
+          test -n "$package"
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
             --title "Custom Music Player ${{ github.ref_name }}" \
             --generate-notes \
-            ./*.geode
+            "$package"
