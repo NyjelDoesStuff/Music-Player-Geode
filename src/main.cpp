@@ -295,10 +295,7 @@ class $modify(MyPauseLayer, PauseLayer) {
             auto spr = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");
             spr->setScale(0.85f);
             auto btn = CCMenuItemSpriteExtra::create(
-                spr, this, menu_selector(MyPauseLayer::onOpenMusicPlayer)
-            );
-            auto btn = CCMenuItemSpriteExtra::create(
-                spr, this, menu_selector(MyPauseLayer::onOpenMusicPlayer)
+                spr, this,  menu_selector(MyPauseLayer::onOpenMusicPlayer)
             );
             btn->setID("pause-music-player-btn"_spr);
             menu->addChild(btn);
