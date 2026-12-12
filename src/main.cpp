@@ -361,6 +361,76 @@ public:
     }
 };
 
+class MusicTrackInfoPopup : public geode::Popup {
+    bool init(fs::path const& track, int rank) {
+        auto screenSize = CCDirector::sharedDirector()->getWinSize();
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+        auto width = std::min(320.f, screenSize.width - 24.f);
+        auto height = std::min(220.f, screenSize.height - 24.f);
+#else
+        auto width = std::min(420.f, screenSize.width - 48.f);
+        auto height = std::min(240.f, screenSize.height - 48.f);
+#endif
+        if (!Popup::init(width, height)) return false;
+
+        this->setTitle("Track Information");
+        auto size = m_mainLayer->getContentSize();
+        constexpr float panelInset = 16.f;
+        auto panelWidth = size.width - panelInset * 2.f;
+        auto panelHeight = size.height - 72.f;
+        auto panel = CCLayerColor::create({41, 27, 20, 255}, panelWidth, panelHeight);
+        panel->setOpacity(230);
+        panel->setPosition({panelInset, 24.f});
+        m_mainLayer->addChild(panel);
+
+        std::error_code sizeError;
+        auto fileSize = fs::file_size(track, sizeError);
+        std::string sizeText = "Unavailable";
+        if (!sizeError) {
+            constexpr const char* units[] = {"B", "KB", "MB", "GB", "TB"};
+            double displaySize = static_cast<double>(fileSize);
+            size_t unit = 0;
+            while (displaySize >= 1024.0 && unit < std::size(units) - 1) {
+                displaySize /= 1024.0;
+                ++unit;
+            }
+            sizeText = fmt::format("{:.1f} {}", displaySize, units[unit]);
+        }
+
+        auto format = track.extension().string();
+        std::transform(format.begin(), format.end(), format.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::toupper(ch));
+        });
+        auto details = fmt::format(
+            "{}\n\nPlaylist rank: #{}\nFile: {}\nFormat: {}\nSize: {}",
+            track.stem().string(),
+            rank,
+            track.filename().string(),
+            format.empty() ? "Unknown" : format,
+            sizeText
+        );
+        auto label = geode::Label::create(details, "bigFont.fnt");
+        label->setAlignment(geode::Label::Alignment::Center);
+        label->setBreakWords(true);
+        label->setFitBox({panelWidth - 20.f, panelHeight - 20.f}, 0.6f);
+        label->validate();
+        label->setPosition({size.width / 2.f, 24.f + panelHeight / 2.f});
+        m_mainLayer->addChild(label);
+        return true;
+    }
+
+public:
+    static MusicTrackInfoPopup* create(fs::path const& track, int rank) {
+        auto ret = new MusicTrackInfoPopup();
+        if (ret->init(track, rank)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
 class MusicPlayerPopup : public geode::Popup {
 protected:
     geode::Label* m_nowPlayingLabel = nullptr;
@@ -442,10 +512,10 @@ protected:
                 menu->setPosition({0, 0});
 
                 auto label = geode::Label::create(
-                    fmt::format("{:>3}. {}", i + 1, songs[i].filename().string()),
+                    songs[i].filename().string(),
                     "bigFont.fnt"
                 );
-                label->setLimitLabelWidth(listWidth - 24.f, 0.55f, 0.3f);
+                label->setLimitLabelWidth(listWidth - 80.f, 0.55f, 0.3f);
                 label->setAlignment(geode::Label::Alignment::Center);
                 label->validate();
                 m_trackLabels.push_back(label);
@@ -454,9 +524,23 @@ protected:
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({listWidth / 2.f, rowY});
+                btn->setPosition({(listWidth + 72.f) / 2.f, rowY});
+
+                auto rankLabel = geode::Label::create(fmt::format("{:>2}", i + 1), "bigFont.fnt");
+                rankLabel->setScale(0.45f);
+                rankLabel->setPosition({18.f, rowY});
+                scroll->m_contentLayer->addChild(rankLabel, 1);
+
+                auto infoButton = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create("i", "goldFont.fnt", "GJ_button_04.png", 0.35f),
+                    this,
+                    menu_selector(MusicPlayerPopup::onTrackInfo)
+                );
+                infoButton->setTag(i);
+                infoButton->setPosition({44.f, rowY});
 
                 menu->addChild(btn);
+                menu->addChild(infoButton);
                 scroll->m_contentLayer->addChild(menu, 1);
             }
         }
@@ -577,6 +661,15 @@ protected:
         updateTitle();
         updatePlayButton();
         updateTrackHighlight();
+    }
+
+    void onTrackInfo(CCObject* sender) {
+        auto index = sender->getTag();
+        auto& songs = MusicPlayerManager::get().playlist;
+        if (index < 0 || index >= static_cast<int>(songs.size())) return;
+        if (auto popup = MusicTrackInfoPopup::create(songs[index], index + 1)) {
+            popup->show();
+        }
     }
 
     void onPlayStop(CCObject*) {

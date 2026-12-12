@@ -10,6 +10,7 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 - **Menu & Pause Screen Controls:** Access the player from both the Main Menu and the in-level Pause Menu.
 - **Create Mode:** A draggable, translucent music-note icon appears only on the active level-building canvas—not the level selection screen or gameplay levels. It opens the translucent player overlay, and its position is saved. Pausing a level starts the selected custom track when pause autoplay is enabled; Stop/Play can override it.
 - **Ranked Playlist:** The player shows up to 100 tracks, ranked newest-first with **#1** at the top. Click any track to play it; the currently playing track glows green. The **Previous** button returns through your play history, while **Next Up** moves toward higher-ranked (newer) tracks.
+- **Track Details:** Each playlist row has an information button beside its rank. Open it to see the track title, filename, format, file size, and playlist position.
 - **Playback Controls:** The **Play/Stop** toggle is red when stopped and turns green during playback. **Previous**, **Next Up**, and **Add File** complete the control row.
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
 - **Music Use Notice:** The **!** button opens a dark-brown information panel. It scrolls on mobile and fits without scrolling on desktop.
@@ -19,7 +20,7 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 
 ## Versioning
 - **Major (`X.0.0`):** Large updates with many significant changes (for example, v2.0.0).
-- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.1.0).
+- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.2.0).
 - **Bugfix (`X.Y.Z`):** Fixes and maintenance only (for example, v2.1.2).
 
 ---
