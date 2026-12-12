@@ -8,7 +8,7 @@
 	},
 	"id": "nyjeldoesstuff.menu_music_player",
 	"name": "Musictify",
-	"version": "v2.2.0",
+	"version": "v2.2.1",
 	"developer": "NyjelDoesStuff(DominalDogPie)",
 	"description": "A Spotify-style Geometry Dash music player with local track import, a scrollable playlist, and per-track information. Not affiliated with Spotify.",
 	"links": {

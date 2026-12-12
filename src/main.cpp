@@ -443,8 +443,8 @@ protected:
 
     bool init() {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
-        auto popupWidth = std::min(340.f, screenSize.width - 24.f);
-        auto popupHeight = std::min(250.f, screenSize.height - 24.f);
+        auto popupWidth = std::min(360.f, screenSize.width - 24.f);
+        auto popupHeight = std::min(240.f, screenSize.height - 24.f);
         if (!Popup::init(popupWidth, popupHeight)) return false;
 
         this->setTitle("Musictify");
@@ -460,13 +460,13 @@ protected:
             ),
             "bigFont.fnt"
         );
-        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 76.f, 0.6f, 0.3f);
+        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 68.f, 0.6f, 0.3f);
         m_nowPlayingLabel->setAlignment(geode::Label::Alignment::Center);
-        m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 43.f});
+        m_nowPlayingLabel->setPosition({winSize.width / 2.f - 10.f, winSize.height - 42.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
 
         auto infoMenu = CCMenu::create();
-        infoMenu->setPosition({winSize.width - 23.f, winSize.height - 43.f});
+        infoMenu->setPosition({winSize.width - 23.f, winSize.height - 42.f});
         m_mainLayer->addChild(infoMenu);
         auto infoButton = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("!", "goldFont.fnt", "GJ_button_04.png", 0.5f),
@@ -475,20 +475,20 @@ protected:
         );
         infoMenu->addChild(infoButton);
 
-        auto listWidth = winSize.width - 36.f;
-        auto listHeight = std::max(70.f, winSize.height - 135.f);
-        auto listY = 62.f;
+        auto listWidth = winSize.width - 50.f;
+        auto listHeight = std::clamp(winSize.height - 132.f, 70.f, 120.f);
+        auto listX = (winSize.width - listWidth) / 2.f;
+        auto listY = 60.f;
         auto listBg = CCLayerColor::create({41, 27, 20, 255}, listWidth, listHeight);
-        listBg->setOpacity(230);
-        listBg->setPosition({18.f, listY});
+        listBg->setPosition({listX, listY});
         m_mainLayer->addChild(listBg);
 
         auto scroll = ScrollLayer::create({listWidth, listHeight});
-        scroll->setPosition({18.f, listY});
+        scroll->setPosition({listX, listY});
         m_mainLayer->addChild(scroll);
 
         auto& songs = MusicPlayerManager::get().playlist;
-        float itemHeight = 28.f;
+        float itemHeight = 32.f;
         float totalHeight = std::max(listHeight, songs.size() * itemHeight);
         scroll->m_contentLayer->setContentSize({listWidth, totalHeight});
 
@@ -515,8 +515,8 @@ protected:
                     songs[i].filename().string(),
                     "bigFont.fnt"
                 );
-                label->setLimitLabelWidth(listWidth - 80.f, 0.55f, 0.3f);
-                label->setAlignment(geode::Label::Alignment::Center);
+                label->setLimitLabelWidth(listWidth - 78.f, 0.55f, 0.3f);
+                label->setAlignment(geode::Label::Alignment::Left);
                 label->validate();
                 m_trackLabels.push_back(label);
 
@@ -524,11 +524,11 @@ protected:
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({(listWidth + 72.f) / 2.f, rowY});
+                btn->setPosition({(listWidth + 62.f) / 2.f, rowY});
 
                 auto rankLabel = geode::Label::create(fmt::format("{:>2}", i + 1), "bigFont.fnt");
                 rankLabel->setScale(0.45f);
-                rankLabel->setPosition({18.f, rowY});
+                rankLabel->setPosition({17.f, rowY});
                 scroll->m_contentLayer->addChild(rankLabel, 1);
 
                 auto infoButton = CCMenuItemSpriteExtra::create(
@@ -537,7 +537,7 @@ protected:
                     menu_selector(MusicPlayerPopup::onTrackInfo)
                 );
                 infoButton->setTag(i);
-                infoButton->setPosition({44.f, rowY});
+                infoButton->setPosition({43.f, rowY});
 
                 menu->addChild(btn);
                 menu->addChild(infoButton);
@@ -547,7 +547,7 @@ protected:
         scroll->moveToTop();
 
         auto ctrlMenu = CCMenu::create();
-        ctrlMenu->setPosition({winSize.width / 2.f, 30.f});
+        ctrlMenu->setPosition({winSize.width / 2.f, 27.f});
         m_mainLayer->addChild(ctrlMenu);
 
         m_playButton = CCMenuItemSpriteExtra::create(
