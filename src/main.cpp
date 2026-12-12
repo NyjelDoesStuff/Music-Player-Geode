@@ -27,6 +27,7 @@ class MusicPlayerManager {
 public:
     std::vector<fs::path> playlist;
     std::vector<fs::path> playHistory;
+    size_t omittedTrackCount = 0;
     int currentIndex = -1;
     int historyPosition = -1;
     bool isPlayingCustom = false;
@@ -77,6 +78,11 @@ public:
             if (a.first != b.first) return a.first > b.first;
             return a.second.filename().string() < b.second.filename().string();
         });
+
+        omittedTrackCount = songs.size() > 100 ? songs.size() - 100 : 0;
+        if (songs.size() > 100) {
+            songs.resize(100);
+        }
 
         playlist.clear();
         for (auto& song : songs) {
@@ -285,6 +291,53 @@ public:
     }
 };
 
+class MusicInfoPopup : public geode::Popup {
+    bool init() {
+        auto screenSize = CCDirector::sharedDirector()->getWinSize();
+        auto width = std::max(180.f, std::min(360.f, screenSize.width - 24.f));
+        auto height = std::max(160.f, std::min(330.f, screenSize.height - 24.f));
+        if (!Popup::init(width, height)) return false;
+
+        this->setTitle("Musictify Info");
+        auto size = m_mainLayer->getContentSize();
+        auto viewWidth = size.width - 32.f;
+        auto viewHeight = size.height - 72.f;
+
+        auto scroll = ScrollLayer::create({viewWidth, viewHeight});
+        scroll->setPosition({16.f, 24.f});
+        m_mainLayer->addChild(scroll);
+
+        auto label = geode::Label::create(
+            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by Musictify.\n\nSupported files: MP3, OGG, WAV.\n\nThe playlist shows the 100 newest tracks at most. Rank #1 is the newest; tracks are numbered down the list. Tap any row in the player to play it. The current track glows green. Previous follows play history; Next Up moves toward higher-ranked, newer tracks.\n\nMusic plays in menus and loading screens, then stops when gameplay starts or resumes. The player is available from the pause menu. In the level editor, use the translucent draggable music icon on the building canvas. Pause and editor autoplay can be changed in Geode settings.\n\nFollow Geometry Dash and Geode rules. Do not distribute copyrighted music.",
+            "bigFont.fnt"
+        );
+        label->setBreakWords(true);
+        label->setMaxWidth(viewWidth / 0.65f);
+        label->setScale(0.65f);
+        label->validate();
+
+        auto labelSize = label->getContentSize();
+        auto contentHeight = std::max(viewHeight, labelSize.height * 0.65f + 20.f);
+        scroll->m_contentLayer->setContentSize({viewWidth, contentHeight});
+        label->setAnchorPoint({0.f, 1.f});
+        label->setPosition({10.f, contentHeight - 10.f});
+        scroll->m_contentLayer->addChild(label);
+        scroll->moveToTop();
+        return true;
+    }
+
+public:
+    static MusicInfoPopup* create() {
+        auto ret = new MusicInfoPopup();
+        if (ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
 class MusicPlayerPopup : public geode::Popup {
 protected:
     geode::Label* m_nowPlayingLabel = nullptr;
@@ -443,11 +496,9 @@ protected:
     }
 
     void onInfo(CCObject*) {
-        createQuickPopup(
-            "Musictify Info",
-            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nTracks are ranked newest-first; tap a row to play it. Previous follows play history, and Next Up moves toward newer tracks. Music plays in menus and loading screens, then stops when gameplay starts or resumes. In the level editor, drag the translucent music-note icon to move it and tap it to open the player. Pause and editor autoplay can be changed in Geode settings. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
-            "OK"
-        );
+        if (auto popup = MusicInfoPopup::create()) {
+            popup->show();
+        }
     }
 
     void updatePlayButton() {
@@ -585,7 +636,14 @@ protected:
                 if (!player.isPlayingCustom && !player.isGameplayActive && shouldAutoplay) {
                     player.startMenuMusic();
                 }
-                Notification::create("Music file added", NotificationIcon::Success)->show();
+                if (player.omittedTrackCount > 0) {
+                    Notification::create(
+                        "Music file added; showing the 100 newest tracks",
+                        NotificationIcon::Warning
+                    )->show();
+                } else {
+                    Notification::create("Music file added", NotificationIcon::Success)->show();
+                }
                 if (popup->getParent()) {
                     auto translucent = popup->m_translucent;
                     popup->onClose(nullptr);

@@ -9,17 +9,17 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 - **Gameplay Audio:** Custom music stops when a level starts or resumes and starts again in the pause menu.
 - **Menu & Pause Screen Controls:** Access the player from both the Main Menu and the in-level Pause Menu.
 - **Create Mode:** A draggable, translucent music-note icon appears only on the active level-building canvas—not the level selection screen or gameplay levels. It opens the translucent player overlay, and its position is saved. Pausing a level starts the selected custom track when pause autoplay is enabled; Stop/Play can override it.
-- **Ranked Playlist:** Tracks are ranked by newest file-added time, with **#1** at the top and older tracks below. Click any track to play it; the currently playing track glows green. The **Previous** button returns through your play history, while **Next Up** moves toward higher-ranked (newer) tracks.
+- **Ranked Playlist:** The player shows up to 100 tracks, ranked newest-first with **#1** at the top. Click any track to play it; the currently playing track glows green. The **Previous** button returns through your play history, while **Next Up** moves toward higher-ranked (newer) tracks.
 - **Playback Controls:** The **Play/Stop** toggle is red when stopped and turns green during playback. **Previous**, **Next Up**, and **Add File** complete the control row.
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
-- **Music Use Notice:** The **!** button explains supported formats, local file handling, gameplay behavior, and the need to use music you have permission to play.
+- **Music Use Notice:** The **!** button opens a responsive, scrollable information popup with usage rules, supported formats, and playlist limits.
 - **Configurable Playback:** Geode settings control autoplay in the menu, pause screen, and editor, whether the editor button appears, and whether tracks loop. Autoplay and editor-button changes apply immediately. The mod requires the **Node IDs** dependency (`geode.node-ids`).
 
 ---
 
 ## Versioning
 - **Major (`X.0.0`):** Large updates with many significant changes (for example, v2.0.0).
-- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates.
+- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.1.0).
 - **Bugfix (`X.Y.Z`):** Fixes and maintenance only.
 
 ---
