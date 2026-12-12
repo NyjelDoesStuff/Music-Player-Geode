@@ -294,35 +294,58 @@ public:
 class MusicInfoPopup : public geode::Popup {
     bool init() {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
-        auto width = std::max(180.f, std::min(360.f, screenSize.width - 24.f));
-        auto height = std::max(160.f, std::min(330.f, screenSize.height - 24.f));
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+        constexpr bool useScroll = true;
+        auto width = std::min(360.f, screenSize.width - 24.f);
+        auto height = std::min(330.f, screenSize.height - 24.f);
+#else
+        constexpr bool useScroll = false;
+        auto width = std::min(520.f, screenSize.width - 48.f);
+        auto height = std::min(420.f, screenSize.height - 48.f);
+#endif
         if (!Popup::init(width, height)) return false;
 
         this->setTitle("Musictify Info");
         auto size = m_mainLayer->getContentSize();
-        auto viewWidth = size.width - 32.f;
-        auto viewHeight = size.height - 72.f;
-
-        auto scroll = ScrollLayer::create({viewWidth, viewHeight});
-        scroll->setPosition({16.f, 24.f});
-        m_mainLayer->addChild(scroll);
+        constexpr float panelInset = 16.f;
+        auto panelWidth = size.width - panelInset * 2.f;
+        auto panelHeight = size.height - 72.f;
+        auto panel = CCLayerColor::create({41, 27, 20, 255}, panelWidth, panelHeight);
+        panel->setOpacity(230);
+        panel->setPosition({panelInset, 24.f});
+        m_mainLayer->addChild(panel);
 
         auto label = geode::Label::create(
             "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by Musictify.\n\nSupported files: MP3, OGG, WAV.\n\nThe playlist shows the 100 newest tracks at most. Rank #1 is the newest; tracks are numbered down the list. Tap any row in the player to play it. The current track glows green. Previous follows play history; Next Up moves toward higher-ranked, newer tracks.\n\nMusic plays in menus and loading screens, then stops when gameplay starts or resumes. The player is available from the pause menu. In the level editor, use the translucent draggable music icon on the building canvas. Pause and editor autoplay can be changed in Geode settings.\n\nFollow Geometry Dash and Geode rules. Do not distribute copyrighted music.",
             "bigFont.fnt"
         );
-        label->setBreakWords(true);
-        label->setMaxWidth(viewWidth / 0.65f);
-        label->setScale(0.65f);
-        label->validate();
-
-        auto labelSize = label->getContentSize();
-        auto contentHeight = std::max(viewHeight, labelSize.height * 0.65f + 20.f);
-        scroll->m_contentLayer->setContentSize({viewWidth, contentHeight});
+        label->setAlignment(geode::Label::Alignment::Left);
         label->setAnchorPoint({0.f, 1.f});
-        label->setPosition({10.f, contentHeight - 10.f});
-        scroll->m_contentLayer->addChild(label);
-        scroll->moveToTop();
+
+        if (useScroll) {
+            auto viewWidth = panelWidth - 20.f;
+            auto viewHeight = panelHeight - 20.f;
+            auto scroll = ScrollLayer::create({viewWidth, viewHeight});
+            scroll->setPosition({panelInset + 10.f, 34.f});
+            m_mainLayer->addChild(scroll);
+
+            label->setBreakWords(true);
+            label->setMaxWidth(viewWidth / 0.65f);
+            label->setScale(0.65f);
+            label->validate();
+
+            auto labelSize = label->getContentSize();
+            auto contentHeight = std::max(viewHeight, labelSize.height * 0.65f + 20.f);
+            scroll->m_contentLayer->setContentSize({viewWidth, contentHeight});
+            label->setPosition({10.f, contentHeight - 10.f});
+            scroll->m_contentLayer->addChild(label);
+            scroll->moveToTop();
+        } else {
+            label->setFitBox({panelWidth - 20.f, panelHeight - 20.f}, 0.65f);
+            label->validate();
+            label->setPosition({panelInset + 10.f, 24.f + panelHeight - 10.f});
+            m_mainLayer->addChild(label);
+        }
         return true;
     }
 
@@ -384,7 +407,8 @@ protected:
         auto listWidth = winSize.width - 36.f;
         auto listHeight = std::max(70.f, winSize.height - 135.f);
         auto listY = 62.f;
-        auto listBg = CCLayerColor::create({0, 0, 0, 90}, listWidth, listHeight);
+        auto listBg = CCLayerColor::create({41, 27, 20, 255}, listWidth, listHeight);
+        listBg->setOpacity(230);
         listBg->setPosition({18.f, listY});
         m_mainLayer->addChild(listBg);
 
@@ -405,8 +429,10 @@ protected:
         } else {
             for (int i = 0; i < static_cast<int>(songs.size()); ++i) {
                 auto rowY = totalHeight - (i * itemHeight) - (itemHeight / 2.f);
-                auto glow = CCLayerColor::create({90, 255, 130, 255}, listWidth, itemHeight);
-                glow->setPosition({0.f, rowY - itemHeight / 2.f});
+                auto glow = CCLayerColor::create(
+                    {90, 255, 130, 255}, listWidth - 16.f, itemHeight - 2.f
+                );
+                glow->setPosition({8.f, rowY - itemHeight / 2.f + 1.f});
                 glow->setOpacity(0);
                 scroll->m_contentLayer->addChild(glow);
                 m_trackGlows.push_back(glow);
@@ -415,17 +441,22 @@ protected:
                 menu->setPosition({0, 0});
 
                 auto label = geode::Label::create(
-                    fmt::format("{}. {}", i + 1, songs[i].filename().string()),
+                    fmt::format("{:>3}. {}", i + 1, songs[i].filename().string()),
                     "bigFont.fnt"
                 );
                 label->setLimitLabelWidth(listWidth - 24.f, 0.55f, 0.3f);
+                label->setAlignment(geode::Label::Alignment::Left);
+                label->validate();
                 m_trackLabels.push_back(label);
 
                 auto btn = CCMenuItemSpriteExtra::create(
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({listWidth / 2.f, rowY});
+                btn->setPosition({
+                    10.f + label->getScaledContentSize().width / 2.f,
+                    rowY
+                });
 
                 menu->addChild(btn);
                 scroll->m_contentLayer->addChild(menu, 1);

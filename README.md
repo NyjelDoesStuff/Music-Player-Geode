@@ -12,7 +12,7 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 - **Ranked Playlist:** The player shows up to 100 tracks, ranked newest-first with **#1** at the top. Click any track to play it; the currently playing track glows green. The **Previous** button returns through your play history, while **Next Up** moves toward higher-ranked (newer) tracks.
 - **Playback Controls:** The **Play/Stop** toggle is red when stopped and turns green during playback. **Previous**, **Next Up**, and **Add File** complete the control row.
 - **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
-- **Music Use Notice:** The **!** button opens a responsive, scrollable information popup with usage rules, supported formats, and playlist limits.
+- **Music Use Notice:** The **!** button opens a dark-brown information panel. It scrolls on mobile and fits without scrolling on desktop.
 - **Configurable Playback:** Geode settings control autoplay in the menu, pause screen, and editor, whether the editor button appears, and whether tracks loop. Autoplay and editor-button changes apply immediately. The mod requires the **Node IDs** dependency (`geode.node-ids`).
 
 ---
@@ -20,7 +20,7 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 ## Versioning
 - **Major (`X.0.0`):** Large updates with many significant changes (for example, v2.0.0).
 - **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.1.0).
-- **Bugfix (`X.Y.Z`):** Fixes and maintenance only.
+- **Bugfix (`X.Y.Z`):** Fixes and maintenance only (for example, v2.1.1).
 
 ---
 
