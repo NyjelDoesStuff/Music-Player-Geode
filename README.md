@@ -20,7 +20,7 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 
 ## Versioning
 - **Major (`X.0.0`):** Large updates with many significant changes (for example, v2.0.0).
-- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.3.0).
+- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.4.0).
 - **Bugfix (`X.Y.Z`):** Fixes and maintenance only (for example, v2.2.1).
 
 ---

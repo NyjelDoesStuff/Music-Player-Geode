@@ -416,8 +416,8 @@ protected:
 
     bool init() {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
-        auto popupWidth = std::min(360.f, screenSize.width - 24.f);
-        auto popupHeight = std::min(240.f, screenSize.height - 24.f);
+        auto popupWidth = std::min(340.f, screenSize.width - 24.f);
+        auto popupHeight = std::min(230.f, screenSize.height - 24.f);
         if (!Popup::init(popupWidth, popupHeight)) return false;
 
         this->setTitle("Musictify");
@@ -433,9 +433,9 @@ protected:
             ),
             "bigFont.fnt"
         );
-        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 68.f, 0.6f, 0.3f);
+        m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 58.f, 0.6f, 0.3f);
         m_nowPlayingLabel->setAlignment(geode::Label::Alignment::Center);
-        m_nowPlayingLabel->setPosition({winSize.width / 2.f - 10.f, winSize.height - 42.f});
+        m_nowPlayingLabel->setPosition({winSize.width / 2.f - 8.f, winSize.height - 42.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
 
         auto infoMenu = CCMenu::create();
@@ -448,10 +448,10 @@ protected:
         );
         infoMenu->addChild(infoButton);
 
-        auto listWidth = winSize.width - 50.f;
-        auto listHeight = std::clamp(winSize.height - 132.f, 70.f, 120.f);
+        auto listWidth = winSize.width - 45.f;
+        auto listHeight = std::clamp(winSize.height - 112.f, 72.f, 118.f);
         auto listX = (winSize.width - listWidth) / 2.f;
-        auto listY = 60.f;
+        auto listY = 54.f;
         auto listBg = CCLayerColor::create({41, 27, 20, 255}, listWidth, listHeight);
         listBg->setPosition({listX, listY});
         m_mainLayer->addChild(listBg);
@@ -520,7 +520,7 @@ protected:
         scroll->moveToTop();
 
         auto ctrlMenu = CCMenu::create();
-        ctrlMenu->setPosition({winSize.width / 2.f, 27.f});
+        ctrlMenu->setPosition({winSize.width / 2.f, 26.f});
         m_mainLayer->addChild(ctrlMenu);
 
         m_playButton = CCMenuItemSpriteExtra::create(
@@ -576,7 +576,7 @@ protected:
                 )
             );
             m_nowPlayingLabel->setLimitLabelWidth(
-                m_mainLayer->getContentSize().width - 76.f, 0.6f, 0.3f
+                m_mainLayer->getContentSize().width - 58.f, 0.6f, 0.3f
             );
         }
     }
