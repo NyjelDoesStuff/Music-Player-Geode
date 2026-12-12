@@ -8,6 +8,7 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/Label.hpp>
+#include <Geode/ui/MDTextArea.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/file.hpp>
@@ -66,7 +67,7 @@ public:
                 std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) {
                     return static_cast<char>(std::tolower(ch));
                 });
-                if (ext == ".mp3" || ext == ".ogg" || ext == ".wav") {
+                if (ext == ".mp3" || ext == ".ogg" || ext == ".wav" || ext == ".flac") {
                     std::error_code timeError;
                     auto modified = fs::last_write_time(entry.path(), timeError);
                     if (timeError) modified = fs::file_time_type::min();
@@ -292,60 +293,32 @@ public:
 };
 
 class MusicInfoPopup : public geode::Popup {
-    bool init() {
+    bool init() override {
         auto screenSize = CCDirector::sharedDirector()->getWinSize();
-#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
-        constexpr bool useScroll = true;
-        auto width = std::min(360.f, screenSize.width - 24.f);
-        auto height = std::min(330.f, screenSize.height - 24.f);
-#else
-        constexpr bool useScroll = false;
-        auto width = std::min(520.f, screenSize.width - 48.f);
-        auto height = std::min(420.f, screenSize.height - 48.f);
-#endif
+        auto width = std::min(340.f, screenSize.width - 24.f);
+        auto height = std::min(230.f, screenSize.height - 24.f);
         if (!Popup::init(width, height)) return false;
 
         this->setTitle("Musictify Info");
         auto size = m_mainLayer->getContentSize();
-        constexpr float panelInset = 16.f;
-        auto panelWidth = size.width - panelInset * 2.f;
-        auto panelHeight = size.height - 72.f;
-        auto panel = CCLayerColor::create({41, 27, 20, 255}, panelWidth, panelHeight);
-        panel->setOpacity(230);
-        panel->setPosition({panelInset, 24.f});
-        m_mainLayer->addChild(panel);
+        CCSize boxSize = {size.width - 45.f, size.height - 70.f};
+        CCPoint boxCenter = {size.width / 2.f, size.height / 2.f - 10.f};
 
-        auto label = geode::Label::create(
-            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by Musictify.\n\nSupported files: MP3, OGG, WAV.\n\nThe playlist shows the 100 newest tracks at most. Rank #1 is the newest; tracks are numbered down the list. Tap any row in the player to play it. The current track glows green. Previous follows play history; Next Up moves toward higher-ranked, newer tracks.\n\nMusic plays in menus and loading screens, then stops when gameplay starts or resumes. The player is available from the pause menu. In the level editor, use the translucent draggable music icon on the building canvas. Pause and editor autoplay can be changed in Geode settings.\n\nFollow Geometry Dash and Geode rules. Do not distribute copyrighted music.",
-            "bigFont.fnt"
-        );
-        label->setAlignment(geode::Label::Alignment::Center);
-        label->setAnchorPoint({0.5f, 1.f});
+        std::string infoText =
+            "Use only music you own or have permission to use.\n\n"
+            "Imported files stay on this device and are not uploaded by Musictify.\n\n"
+            "<cg>Supported files:</c> MP3, OGG, WAV, FLAC.\n\n"
+            "The playlist shows up to 100 tracks, newest first. Tap a track to play it or its "
+            "info button to view file details. Previous follows play history; Next Up moves "
+            "toward newer tracks.\n\n"
+            "Music plays in menus and loading screens, then stops during gameplay. The player "
+            "is available from the pause menu and the level editor. Autoplay options are in "
+            "Geode settings.\n\n"
+            "Follow Geometry Dash and Geode rules. Do not distribute copyrighted music.";
 
-        if (useScroll) {
-            auto viewWidth = panelWidth - 20.f;
-            auto viewHeight = panelHeight - 20.f;
-            auto scroll = ScrollLayer::create({viewWidth, viewHeight});
-            scroll->setPosition({panelInset + 10.f, 34.f});
-            m_mainLayer->addChild(scroll);
-
-            label->setBreakWords(true);
-            label->setMaxWidth(viewWidth / 0.65f);
-            label->setScale(0.65f);
-            label->validate();
-
-            auto labelSize = label->getContentSize();
-            auto contentHeight = std::max(viewHeight, labelSize.height * 0.65f + 20.f);
-            scroll->m_contentLayer->setContentSize({viewWidth, contentHeight});
-            label->setPosition({viewWidth / 2.f, contentHeight - 10.f});
-            scroll->m_contentLayer->addChild(label);
-            scroll->moveToTop();
-        } else {
-            label->setFitBox({panelWidth - 20.f, panelHeight - 20.f}, 0.65f);
-            label->validate();
-            label->setPosition({size.width / 2.f, 24.f + panelHeight - 10.f});
-            m_mainLayer->addChild(label);
-        }
+        auto textArea = MDTextArea::create(infoText, boxSize);
+        textArea->setPosition(boxCenter);
+        m_mainLayer->addChild(textArea);
         return true;
     }
 
@@ -704,7 +677,7 @@ protected:
 
     void onImport(CCObject*) {
         geode::utils::file::FilePickOptions options;
-        options.filters.push_back({"Music files", {"*.mp3", "*.ogg", "*.wav"}});
+        options.filters.push_back({"Music files", {"*.mp3", "*.ogg", "*.wav", "*.flac"}});
 
         Ref<MusicPlayerPopup> popup = this;
         geode::async::spawn(
@@ -728,8 +701,9 @@ protected:
                         return static_cast<char>(std::tolower(ch));
                     }
                 );
-                if (normalizedExtension != ".mp3" && normalizedExtension != ".ogg" && normalizedExtension != ".wav") {
-                    Notification::create("Choose an MP3, OGG, or WAV file", NotificationIcon::Warning)->show();
+                if (normalizedExtension != ".mp3" && normalizedExtension != ".ogg" &&
+                    normalizedExtension != ".wav" && normalizedExtension != ".flac") {
+                    Notification::create("Choose an MP3, OGG, WAV, or FLAC file", NotificationIcon::Warning)->show();
                     return;
                 }
 

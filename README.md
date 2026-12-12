@@ -12,15 +12,15 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
 - **Ranked Playlist:** The player shows up to 100 tracks, ranked newest-first with **#1** at the top. Click any track to play it; the currently playing track glows green. The **Previous** button returns through your play history, while **Next Up** moves toward higher-ranked (newer) tracks.
 - **Track Details:** Each playlist row has an information button beside its rank. Open it to see the track title, filename, format, file size, and playlist position.
 - **Playback Controls:** The **Play/Stop** toggle is red when stopped and turns green during playback. **Previous**, **Next Up**, and **Add File** complete the control row.
-- **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, or `.wav` into the mod's music folder.
-- **Music Use Notice:** The **!** button opens a dark-brown information panel. It scrolls on mobile and fits without scrolling on desktop.
+- **Import Music:** **Add File** opens the system file picker and copies a selected `.mp3`, `.ogg`, `.wav`, or `.flac` into the mod's music folder.
+- **Music Use Notice:** The **!** button opens a scrollable information panel with music-use guidance and supported file types.
 - **Configurable Playback:** Geode settings control autoplay in the menu, pause screen, and editor, whether the editor button appears, and whether tracks loop. Autoplay and editor-button changes apply immediately. The mod requires the **Node IDs** dependency (`geode.node-ids`).
 
 ---
 
 ## Versioning
 - **Major (`X.0.0`):** Large updates with many significant changes (for example, v2.0.0).
-- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.2.0).
+- **Minor (`X.Y.0`):** Smaller feature, usability, or branding updates (for example, v2.3.0).
 - **Bugfix (`X.Y.Z`):** Fixes and maintenance only (for example, v2.2.1).
 
 ---
@@ -46,5 +46,5 @@ A Spotify-style custom music player for **Geometry Dash** (Geode). Musictify pla
    - **Android:** `Android/media/com.geode.launcher/game/geode/config/nyjeldoesstuff.menu_music_player/music/`
    - **PC (Windows):** `%localappdata%\GeometryDash\geode\config\nyjeldoesstuff.menu_music_player\music\`
 3. Either copy music files into that `music` folder or use the player's **Add File** button to import them.
-4. The newest track by file-added time starts automatically on the Main Menu and plays through the loading screen.
+4. Supported formats are MP3, OGG, WAV, and FLAC. The newest track by file-added time starts automatically on the Main Menu and plays through the loading screen.
 5. Tap a ranked track to play it. Use **Previous** to return through play history, **Next Up** to move toward newer tracks, and the red/green **Play/Stop** toggle to control playback. Music stops when gameplay starts or resumes.
