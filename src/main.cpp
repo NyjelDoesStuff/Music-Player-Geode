@@ -2,7 +2,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/EditLevelLayer.hpp>
+#include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/GameManager.hpp>
 #include <Geode/cocos/touch_dispatcher/CCTouchDispatcher.h>
 #include <Geode/ui/Popup.hpp>
@@ -15,6 +15,8 @@
 #include <cmath>
 #include <filesystem>
 #include <functional>
+#include <iterator>
+#include <utility>
 #include <vector>
 #include <algorithm>
 
@@ -24,7 +26,9 @@ namespace fs = std::filesystem;
 class MusicPlayerManager {
 public:
     std::vector<fs::path> playlist;
+    std::vector<fs::path> playHistory;
     int currentIndex = -1;
+    int historyPosition = -1;
     bool isPlayingCustom = false;
     bool isGameplayActive = false;
     bool isEditingLevel = false;
@@ -47,7 +51,10 @@ public:
     }
 
     void scanSongs() {
-        playlist.clear();
+        auto currentTrack = currentIndex >= 0 && currentIndex < static_cast<int>(playlist.size())
+            ? playlist[currentIndex]
+            : fs::path{};
+        std::vector<std::pair<fs::file_time_type, fs::path>> songs;
         auto dir = getMusicFolder();
         std::error_code ec;
         fs::directory_iterator end;
@@ -59,11 +66,32 @@ public:
                     return static_cast<char>(std::tolower(ch));
                 });
                 if (ext == ".mp3" || ext == ".ogg" || ext == ".wav") {
-                    playlist.push_back(entry.path());
+                    std::error_code timeError;
+                    auto modified = fs::last_write_time(entry.path(), timeError);
+                    if (timeError) modified = fs::file_time_type::min();
+                    songs.emplace_back(modified, entry.path());
                 }
             }
         }
-        std::sort(playlist.begin(), playlist.end());
+        std::sort(songs.begin(), songs.end(), [](const auto& a, const auto& b) {
+            if (a.first != b.first) return a.first > b.first;
+            return a.second.filename().string() < b.second.filename().string();
+        });
+
+        playlist.clear();
+        for (auto& song : songs) {
+            playlist.push_back(std::move(song.second));
+        }
+
+        currentIndex = -1;
+        if (!currentTrack.empty()) {
+            auto current = std::find(playlist.begin(), playlist.end(), currentTrack);
+            if (current != playlist.end()) {
+                currentIndex = static_cast<int>(std::distance(playlist.begin(), current));
+            } else if (isPlayingCustom) {
+                stopCustomMusic();
+            }
+        }
     }
 
     void startMenuMusic() {
@@ -82,7 +110,7 @@ public:
         playTrack(index);
     }
 
-    void playTrack(int index) {
+    void playTrack(int index, bool recordHistory = true) {
         if (isGameplayActive || playlist.empty()) return;
         if (index < 0 || index >= static_cast<int>(playlist.size())) {
             index = 0;
@@ -90,6 +118,16 @@ public:
 
         currentIndex = index;
         isPlayingCustom = true;
+        if (recordHistory) {
+            if (historyPosition >= 0 &&
+                historyPosition + 1 < static_cast<int>(playHistory.size())) {
+                playHistory.resize(historyPosition + 1);
+            }
+            if (historyPosition < 0 || playHistory[historyPosition] != playlist[currentIndex]) {
+                playHistory.push_back(playlist[currentIndex]);
+                historyPosition = static_cast<int>(playHistory.size()) - 1;
+            }
+        }
 
         auto engine = FMODAudioEngine::sharedEngine();
         engine->stopAllMusic(true);
@@ -109,14 +147,21 @@ public:
 
     void nextTrack() {
         if (playlist.empty()) return;
-        playTrack((currentIndex + 1) % playlist.size());
+        if (currentIndex < 0) {
+            playTrack(0);
+        } else if (currentIndex > 0) {
+            playTrack(currentIndex - 1);
+        }
     }
 
     void prevTrack() {
-        if (playlist.empty()) return;
-        int prev = currentIndex - 1;
-        if (prev < 0) prev = static_cast<int>(playlist.size()) - 1;
-        playTrack(prev);
+        for (auto previous = historyPosition - 1; previous >= 0; --previous) {
+            auto track = std::find(playlist.begin(), playlist.end(), playHistory[previous]);
+            if (track == playlist.end()) continue;
+            historyPosition = previous;
+            playTrack(static_cast<int>(std::distance(playlist.begin(), track)), false);
+            return;
+        }
     }
 
     std::string getCurrentTrackName() {
@@ -177,6 +222,7 @@ public:
         auto icon = CCSprite::createWithSpriteFrameName("GJ_musicOnBtn_001.png");
         if (!icon) return false;
         icon->setScale(0.85f);
+        icon->setOpacity(185);
         icon->setPosition({22.f, 22.f});
         this->addChild(icon);
 
@@ -243,6 +289,10 @@ class MusicPlayerPopup : public geode::Popup {
 protected:
     geode::Label* m_nowPlayingLabel = nullptr;
     CCMenuItemSpriteExtra* m_playButton = nullptr;
+    CCMenuItemSpriteExtra* m_prevButton = nullptr;
+    CCMenuItemSpriteExtra* m_nextButton = nullptr;
+    std::vector<CCLayerColor*> m_trackGlows;
+    std::vector<geode::Label*> m_trackLabels;
     bool m_translucent = false;
 
     bool init() {
@@ -301,20 +351,31 @@ protected:
             scroll->m_contentLayer->addChild(emptyLabel);
         } else {
             for (int i = 0; i < static_cast<int>(songs.size()); ++i) {
+                auto rowY = totalHeight - (i * itemHeight) - (itemHeight / 2.f);
+                auto glow = CCLayerColor::create({90, 255, 130, 255}, listWidth, itemHeight);
+                glow->setPosition({0.f, rowY - itemHeight / 2.f});
+                glow->setOpacity(0);
+                scroll->m_contentLayer->addChild(glow);
+                m_trackGlows.push_back(glow);
+
                 auto menu = CCMenu::create();
                 menu->setPosition({0, 0});
 
-                auto label = geode::Label::create(songs[i].filename().string(), "bigFont.fnt");
+                auto label = geode::Label::create(
+                    fmt::format("{}. {}", i + 1, songs[i].filename().string()),
+                    "bigFont.fnt"
+                );
                 label->setLimitLabelWidth(listWidth - 24.f, 0.55f, 0.3f);
+                m_trackLabels.push_back(label);
 
                 auto btn = CCMenuItemSpriteExtra::create(
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({listWidth / 2.f, totalHeight - (i * itemHeight) - (itemHeight / 2.f)});
+                btn->setPosition({listWidth / 2.f, rowY});
 
                 menu->addChild(btn);
-                scroll->m_contentLayer->addChild(menu);
+                scroll->m_contentLayer->addChild(menu, 1);
             }
         }
         scroll->moveToTop();
@@ -326,30 +387,32 @@ protected:
         m_playButton = CCMenuItemSpriteExtra::create(
             ButtonSprite::create(
                 MusicPlayerManager::get().isPlayingCustom ? "Stop" : "Play",
-                "goldFont.fnt", "GJ_button_06.png", 0.55f
+                "goldFont.fnt",
+                MusicPlayerManager::get().isPlayingCustom ? "GJ_button_02.png" : "GJ_button_01.png",
+                0.65f
             ),
             this,
             menu_selector(MusicPlayerPopup::onPlayStop)
         );
-        auto prevBtn = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Prev", "goldFont.fnt", "GJ_button_01.png", 0.55f),
+        m_prevButton = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Previous", "goldFont.fnt", "GJ_button_03.png", 0.65f),
             this,
             menu_selector(MusicPlayerPopup::onPrev)
         );
-        auto nextBtn = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Next", "goldFont.fnt", "GJ_button_01.png", 0.55f),
+        m_nextButton = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Next Up", "goldFont.fnt", "GJ_button_03.png", 0.65f),
             this,
             menu_selector(MusicPlayerPopup::onNext)
         );
         auto importBtn = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Add File", "goldFont.fnt", "GJ_button_04.png", 0.55f),
+            ButtonSprite::create("Add File", "goldFont.fnt", "GJ_button_04.png", 0.65f),
             this,
             menu_selector(MusicPlayerPopup::onImport)
         );
 
         ctrlMenu->addChild(m_playButton);
-        ctrlMenu->addChild(prevBtn);
-        ctrlMenu->addChild(nextBtn);
+        ctrlMenu->addChild(m_prevButton);
+        ctrlMenu->addChild(m_nextButton);
         ctrlMenu->addChild(importBtn);
 
         ctrlMenu->setLayout(
@@ -359,6 +422,7 @@ protected:
                 ->setAxisAlignment(AxisAlignment::Center)
         );
         ctrlMenu->updateLayout();
+        updateTrackHighlight();
 
         return true;
     }
@@ -380,8 +444,8 @@ protected:
 
     void onInfo(CCObject*) {
         createQuickPopup(
-            "Music Player Info",
-            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nCustom music plays in menus and loading screens, then stops when gameplay starts or resumes. In Create mode, drag the music-note icon to move it and tap it to open the player. Pausing a level starts the selected track; Stop/Play lets you control it. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
+            "Musictify Info",
+            "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by this mod.\n\nSupported files: MP3, OGG, WAV.\n\nTracks are ranked newest-first; tap a row to play it. Previous follows play history, and Next Up moves toward newer tracks. Music plays in menus and loading screens, then stops when gameplay starts or resumes. In the level editor, drag the translucent music-note icon to move it and tap it to open the player. Pause and editor autoplay can be changed in Geode settings. Do not use this mod to distribute copyrighted music. Follow Geometry Dash and Geode rules.",
             "OK"
         );
     }
@@ -389,10 +453,42 @@ protected:
     void updatePlayButton() {
         if (!m_playButton) return;
 
+        auto isPlaying = MusicPlayerManager::get().isPlayingCustom;
         m_playButton->setNormalImage(ButtonSprite::create(
-            MusicPlayerManager::get().isPlayingCustom ? "Stop" : "Play",
-            "goldFont.fnt", "GJ_button_06.png", 0.55f
+            isPlaying ? "Stop" : "Play",
+            "goldFont.fnt", isPlaying ? "GJ_button_02.png" : "GJ_button_01.png", 0.65f
         ));
+    }
+
+    void updateTrackHighlight() {
+        auto& player = MusicPlayerManager::get();
+        if (m_playButton) {
+            m_playButton->setEnabled(player.isPlayingCustom || !player.playlist.empty());
+        }
+        if (m_prevButton) {
+            m_prevButton->setEnabled(player.historyPosition > 0);
+        }
+        if (m_nextButton) {
+            m_nextButton->setEnabled(
+                !player.playlist.empty() && (player.currentIndex < 0 || player.currentIndex > 0)
+            );
+        }
+        for (size_t i = 0; i < m_trackGlows.size(); ++i) {
+            auto isCurrent = player.isPlayingCustom && static_cast<int>(i) == player.currentIndex;
+            auto glow = m_trackGlows[i];
+            glow->stopAllActions();
+            glow->setOpacity(isCurrent ? 105 : 0);
+            if (isCurrent) {
+                glow->runAction(CCRepeatForever::create(CCSequence::create(
+                    CCFadeTo::create(0.5f, 55),
+                    CCFadeTo::create(0.5f, 130),
+                    nullptr
+                )));
+            }
+            if (i < m_trackLabels.size()) {
+                m_trackLabels[i]->setColor(isCurrent ? ccColor3B{120, 255, 145} : ccColor3B{255, 255, 255});
+            }
+        }
     }
 
     void onSelectSong(CCObject* sender) {
@@ -400,6 +496,7 @@ protected:
         MusicPlayerManager::get().playTrack(idx);
         updateTitle();
         updatePlayButton();
+        updateTrackHighlight();
     }
 
     void onPlayStop(CCObject*) {
@@ -415,18 +512,21 @@ protected:
         }
         updateTitle();
         updatePlayButton();
+        updateTrackHighlight();
     }
 
     void onPrev(CCObject*) {
         MusicPlayerManager::get().prevTrack();
         updateTitle();
         updatePlayButton();
+        updateTrackHighlight();
     }
 
     void onNext(CCObject*) {
         MusicPlayerManager::get().nextTrack();
         updateTitle();
         updatePlayButton();
+        updateTrackHighlight();
     }
 
     void onImport(CCObject*) {
@@ -468,6 +568,12 @@ protected:
                     Notification::create("Could not import music file", NotificationIcon::Error)->show();
                     return;
                 }
+                std::error_code timestampError;
+                fs::last_write_time(target, fs::file_time_type::clock::now(), timestampError);
+                if (timestampError) {
+                    log::warn("Could not update added music timestamp for {}: {}",
+                        target.string(), timestampError.message());
+                }
 
                 auto& player = MusicPlayerManager::get();
                 player.scanSongs();
@@ -505,12 +611,12 @@ public:
     }
 };
 
-static EditLevelLayer* s_activeEditorLayer = nullptr;
+static EditorUI* s_activeEditorUI = nullptr;
 
 static void setEditorMusicButtonVisible(bool visible) {
-    if (!s_activeEditorLayer) return;
+    if (!s_activeEditorUI) return;
 
-    if (auto existing = s_activeEditorLayer->getChildByID("editor-music-player-icon"_spr)) {
+    if (auto existing = s_activeEditorUI->getChildByID("editor-music-player-icon"_spr)) {
         existing->removeFromParentAndCleanup(true);
     }
     if (!visible) return;
@@ -522,11 +628,11 @@ static void setEditorMusicButtonVisible(bool visible) {
     });
     if (!musicButton) return;
 
-    auto size = s_activeEditorLayer->getContentSize();
+    auto size = s_activeEditorUI->getContentSize();
     auto x = Mod::get()->getSavedValue<float>("editor-music-icon-x", size.width - 44.f);
     auto y = Mod::get()->getSavedValue<float>("editor-music-icon-y", size.height / 2.f);
     musicButton->setID("editor-music-player-icon"_spr);
-    s_activeEditorLayer->addChild(musicButton, 1000);
+    s_activeEditorUI->addChild(musicButton, 1000);
     musicButton->setClampedPosition({x, y});
 }
 
@@ -558,11 +664,11 @@ $execute {
     });
 }
 
-class $modify(MyEditLevelLayer, EditLevelLayer) {
-    bool init(GJGameLevel* level) {
-        if (!EditLevelLayer::init(level)) return false;
+class $modify(MyEditorUI, EditorUI) {
+    bool init(LevelEditorLayer* editorLayer) {
+        if (!EditorUI::init(editorLayer)) return false;
 
-        s_activeEditorLayer = this;
+        s_activeEditorUI = this;
         auto& music = MusicPlayerManager::get();
         music.isGameplayActive = false;
         music.isPauseMenuActive = false;
@@ -580,13 +686,13 @@ class $modify(MyEditLevelLayer, EditLevelLayer) {
     }
 
     void onExit() {
-        if (s_activeEditorLayer == this) {
+        if (s_activeEditorUI == this) {
             setEditorMusicButtonVisible(false);
-            s_activeEditorLayer = nullptr;
+            s_activeEditorUI = nullptr;
         }
         auto& music = MusicPlayerManager::get();
         music.isEditingLevel = false;
-        EditLevelLayer::onExit();
+        EditorUI::onExit();
     }
 };
 
