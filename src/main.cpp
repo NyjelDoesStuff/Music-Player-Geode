@@ -319,8 +319,8 @@ class MusicInfoPopup : public geode::Popup {
             "Use only music you own or have permission to use. Imported files stay on this device and are not uploaded by Musictify.\n\nSupported files: MP3, OGG, WAV.\n\nThe playlist shows the 100 newest tracks at most. Rank #1 is the newest; tracks are numbered down the list. Tap any row in the player to play it. The current track glows green. Previous follows play history; Next Up moves toward higher-ranked, newer tracks.\n\nMusic plays in menus and loading screens, then stops when gameplay starts or resumes. The player is available from the pause menu. In the level editor, use the translucent draggable music icon on the building canvas. Pause and editor autoplay can be changed in Geode settings.\n\nFollow Geometry Dash and Geode rules. Do not distribute copyrighted music.",
             "bigFont.fnt"
         );
-        label->setAlignment(geode::Label::Alignment::Left);
-        label->setAnchorPoint({0.f, 1.f});
+        label->setAlignment(geode::Label::Alignment::Center);
+        label->setAnchorPoint({0.5f, 1.f});
 
         if (useScroll) {
             auto viewWidth = panelWidth - 20.f;
@@ -337,13 +337,13 @@ class MusicInfoPopup : public geode::Popup {
             auto labelSize = label->getContentSize();
             auto contentHeight = std::max(viewHeight, labelSize.height * 0.65f + 20.f);
             scroll->m_contentLayer->setContentSize({viewWidth, contentHeight});
-            label->setPosition({10.f, contentHeight - 10.f});
+            label->setPosition({viewWidth / 2.f, contentHeight - 10.f});
             scroll->m_contentLayer->addChild(label);
             scroll->moveToTop();
         } else {
             label->setFitBox({panelWidth - 20.f, panelHeight - 20.f}, 0.65f);
             label->validate();
-            label->setPosition({panelInset + 10.f, 24.f + panelHeight - 10.f});
+            label->setPosition({size.width / 2.f, 24.f + panelHeight - 10.f});
             m_mainLayer->addChild(label);
         }
         return true;
@@ -391,6 +391,7 @@ protected:
             "bigFont.fnt"
         );
         m_nowPlayingLabel->setLimitLabelWidth(winSize.width - 76.f, 0.6f, 0.3f);
+        m_nowPlayingLabel->setAlignment(geode::Label::Alignment::Center);
         m_nowPlayingLabel->setPosition({winSize.width / 2.f, winSize.height - 43.f});
         m_mainLayer->addChild(m_nowPlayingLabel);
 
@@ -445,7 +446,7 @@ protected:
                     "bigFont.fnt"
                 );
                 label->setLimitLabelWidth(listWidth - 24.f, 0.55f, 0.3f);
-                label->setAlignment(geode::Label::Alignment::Left);
+                label->setAlignment(geode::Label::Alignment::Center);
                 label->validate();
                 m_trackLabels.push_back(label);
 
@@ -453,10 +454,7 @@ protected:
                     label, this, menu_selector(MusicPlayerPopup::onSelectSong)
                 );
                 btn->setTag(i);
-                btn->setPosition({
-                    10.f + label->getScaledContentSize().width / 2.f,
-                    rowY
-                });
+                btn->setPosition({listWidth / 2.f, rowY});
 
                 menu->addChild(btn);
                 scroll->m_contentLayer->addChild(menu, 1);
